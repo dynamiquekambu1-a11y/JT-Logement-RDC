@@ -35,6 +35,21 @@ Marketplace de logement en français pour la ville-province de **Kinshasa** (Ré
    ```
    Un administrateur peut aussi la lancer depuis **Admin → Paramètres**.
 
+### Mettre à niveau une base Supabase EXISTANTE (ancien schéma)
+
+Si le projet Supabase contient déjà les tables de l'ancienne version sud-africaine (colonnes `city`, `suburb`, `university`, rôles `student`, types de bien en anglais…), **n'exécutez pas** les fichiers `001` → `007` ni `ALL_MIGRATIONS.sql` : exécutez à la place, en une seule fois, dans **SQL Editor → New query** :
+
+- **`supabase/MIGRATION_EXISTING_DB_RDC.sql`**
+
+Ce script unique :
+- met à niveau la base **en place**, sans aucune suppression de table ni de données (comptes, annonces, photos, paiements, déblocages, favoris, signalements, notifications et journaux admin conservés) ;
+- convertit les rôles `student` → `tenant`, les types de bien anglais → français, et reprend les localisations ; les anciennes annonces hors Kinshasa sont conservées mais passées en brouillon avec un motif à corriger ;
+- conserve l'historique des paiements ZAR / PayFast tel quel ; seuls les nouveaux paiements seront en USD / Mobile Money ;
+- active le quota à vie (2 publications gratuites par compte, en comptant les annonces déjà publiées gratuitement) ;
+- peut être ré-exécuté sans risque (idempotent) et ne contient aucun seed de démonstration.
+
+Après exécution, rechargez l'application : l'erreur `column "commune" does not exist` disparaît. Les anciennes colonnes (`profiles.university/city/preferred_location`, `properties.city/suburb/university`) restent en place, inutilisées, pour ne rien perdre de l'historique.
+
 ### Numéros Mobile Money
 Voir `PAYMENT_SETUP.fr.md`. Tant que les variables `VITE_PAYMENT_*` ne sont pas renseignées, la page de paiement affiche la référence à mentionner et invite à contacter le support.
 
