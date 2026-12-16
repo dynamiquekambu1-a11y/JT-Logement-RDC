@@ -1,0 +1,16 @@
+# Public pages (home, browse, listings, legal) are open to all crawlers.
+# Private areas are excluded from crawling. NOTE: robots.txt is only a request to bots;
+# these pages are protected by login/roles and also carry a noindex tag.
+User-agent: *
+Allow: /
+Disallow: /landlord
+Disallow: /student
+Disallow: /admin
+Disallow: /checkout
+Disallow: /payment
+Disallow: /login
+Disallow: /register
+Disallow: /forgot-password
+Disallow: /reset-password
+
+Sitemap: https://jt-property-rentals.vercel.app/sitemap.xml
