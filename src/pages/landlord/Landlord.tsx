@@ -4,6 +4,7 @@ import { Eye, FileClock, Heart, KeyRound, ListChecks, Plus, TimerOff, Home, Chec
 import { supabase } from '../../lib/supabase'
 import { useAsync } from '../../lib/useAsync'
 import { PROPERTY_SELECT, sortImages } from '../../lib/api'
+import { frError } from '../../lib/errors'
 import type { Payment, Property } from '../../lib/types'
 import { dateShort, daysLeft, usd } from '../../lib/format'
 import { Empty, ErrorBox, PageSpinner, StatCard, StatusPill } from '../../components/ui'
@@ -56,11 +57,11 @@ export function MyListings() {
     return ((data ?? []) as Property[]).map(sortImages)
   })
   const [err, setErr] = useState<string | null>(null)
-  const deactivate = async (p: Property) => { const { error } = await supabase.from('properties').update({ status: 'expired' }).eq('id', p.id); if (error) setErr(error.message); reload() }
+  const deactivate = async (p: Property) => { const { error } = await supabase.from('properties').update({ status: 'expired' }).eq('id', p.id); if (error) setErr(frError(error)); reload() }
   const remove = async (p: Property) => {
     if (!confirm(`Supprimer « ${p.title} » ? Cette action est irréversible.`)) return
     const { error } = await supabase.from('properties').delete().eq('id', p.id)
-    if (error) setErr(error.message); reload()
+    if (error) setErr(frError(error)); reload()
   }
   return (
     <div>

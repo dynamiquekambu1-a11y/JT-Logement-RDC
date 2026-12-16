@@ -50,7 +50,7 @@ export default function PostCard({ p }: { p: Property }) {
 
   const long = p.description.length > 160
   const text = more || !long ? p.description : p.description.slice(0, 160).trimEnd() + '…'
-  const btn = (active: boolean) => `flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm font-semibold transition active:scale-95 hover:bg-ink-bg ${active ? 'text-brand' : 'text-slate-600'}`
+  const btn = (active: boolean) => `flex flex-1 items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-semibold transition active:scale-95 hover:bg-ink-bg ${active ? 'text-brand' : 'text-slate-600'}`
   return (
     <article ref={ref} className="card overflow-hidden">
       <header className="flex items-center gap-3 px-4 pt-4">
@@ -75,7 +75,7 @@ export default function PostCard({ p }: { p: Property }) {
       </div>
 
       <Collage images={p.property_images ?? []} title={p.title} onOpen={setLb} />
-      {lb !== null && <Lightbox images={p.property_images ?? []} index={lb} onClose={() => setLb(null)} />}
+      {lb !== null && <Lightbox images={p.property_images ?? []} index={lb} title={p.title} onClose={() => setLb(null)} />}
 
       <div className="flex items-center justify-between px-4 py-2.5 text-[13px] text-ink-soft">
         <span className="flex items-center gap-1.5"><span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white"><ThumbsUp size={11} /></span>{compact(likes)}</span>

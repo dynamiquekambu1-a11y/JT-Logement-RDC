@@ -20,7 +20,7 @@ export default function FilterBar({ value, onChange, onSearch }: { value: Filter
           ))}
         </div>
       </Dropdown>
-      <Dropdown label={priceLabel} active={!!(value.minPrice || value.maxPrice)} icon={<Tag size={15} className="text-slate-400" />}>
+      <Dropdown label={priceLabel} active={!!(value.minPrice || value.maxPrice)} align="right" icon={<Tag size={15} className="text-slate-400" />}>
         <div className="grid grid-cols-2 gap-2">
           <div><label className="label !text-xs">Min ($)</label><input type="number" min={0} className="input" value={value.minPrice ?? ''} onChange={(e) => set({ minPrice: e.target.value })} /></div>
           <div><label className="label !text-xs">Max ($)</label><input type="number" min={0} className="input" value={value.maxPrice ?? ''} onChange={(e) => set({ maxPrice: e.target.value })} /></div>
@@ -29,9 +29,9 @@ export default function FilterBar({ value, onChange, onSearch }: { value: Filter
       <Dropdown label={bedLabel} active={!!(value.beds || value.furnished || value.availableNow)} icon={<BedDouble size={15} className="text-slate-400" />}>
         <div className="space-y-3">
           <div><p className="label !text-xs">Chambres</p><div className="flex gap-1.5">{['', '1', '2', '3', '4'].map((b) => (
-            <button type="button" key={b || 'any'} onClick={() => set({ beds: b })} className={`flex-1 rounded-lg border py-1.5 text-sm ${value.beds === b ? 'border-brand bg-brand-50 text-brand' : 'border-ink-line'}`}>{b ? b + '+' : 'Tous'}</button>))}</div></div>
+            <button type="button" key={b || 'any'} onClick={() => set({ beds: b })} className={`flex-1 rounded-lg border py-2 text-sm ${value.beds === b ? 'border-brand bg-brand-50 text-brand' : 'border-ink-line'}`}>{b ? b + '+' : 'Tous'}</button>))}</div></div>
           <div><p className="label !text-xs">Ameublement</p><div className="flex gap-1.5">{([['', 'Tous'], ['yes', 'Meublé'], ['no', 'Non meublé']] as const).map(([k, l]) => (
-            <button type="button" key={k} onClick={() => set({ furnished: k })} className={`flex-1 rounded-lg border py-1.5 text-xs ${(value.furnished ?? '') === k ? 'border-brand bg-brand-50 text-brand' : 'border-ink-line'}`}>{l}</button>))}</div></div>
+            <button type="button" key={k} onClick={() => set({ furnished: k })} className={`flex-1 rounded-lg border py-2 text-xs ${(value.furnished ?? '') === k ? 'border-brand bg-brand-50 text-brand' : 'border-ink-line'}`}>{l}</button>))}</div></div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={!!value.availableNow} onChange={(e) => set({ availableNow: e.target.checked })} /> Disponible maintenant</label>
         </div>
       </Dropdown>

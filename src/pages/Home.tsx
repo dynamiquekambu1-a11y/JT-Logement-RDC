@@ -8,6 +8,7 @@ import { Empty } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { useAuth } from '../lib/auth'
 import { searchProperties, type Filters } from '../lib/api'
+import { frError } from '../lib/errors'
 import type { Property } from '../lib/types'
 import { PRICES } from '../lib/config'
 
@@ -34,7 +35,7 @@ export default function Home() {
       const r = await searchProperties(f, { limit: PAGE, offset })
       setItems((prev) => (offset ? [...(prev ?? []), ...r.items] : r.items))
       setTotal(r.count); setError(null)
-    } catch (e: any) { setError(e.message ?? 'Impossible de charger les annonces'); setItems((p) => p ?? []) }
+    } catch (e: any) { setError(frError(e, 'Impossible de charger les annonces.')); setItems((p) => p ?? []) }
     finally { setBusy(false) }
   }, [])
   useEffect(() => { load(applied, 0) }, [applied, load])
@@ -48,7 +49,7 @@ export default function Home() {
 
   return (
     <div className="bg-ink-bg">
-      <Seo title="Logement à Kinshasa — chambres, appartements et maisons à louer" path="/" description="Trouvez un logement à Kinshasa : chambres, appartements, studios et maisons dans les 24 communes (Gombe, Ngaliema, Limete, Lemba…). Consultez gratuitement et débloquez les coordonnées du propriétaire pour $1." />
+      <Seo title="Logement à Kinshasa — chambres, appartements et maisons à louer" path="/" description={`Trouvez un logement à Kinshasa : chambres, appartements, studios et maisons dans les 24 communes (Gombe, Ngaliema, Limete, Lemba…). Consultez gratuitement et débloquez les coordonnées du propriétaire pour $${PRICES.unlock}.`} />
       <div className="bg-white shadow-sm">
         <div className="mx-auto max-w-5xl">
           <div className="relative h-44 overflow-hidden bg-brand-50 sm:h-72 sm:rounded-b-2xl">

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronDown, Eye, EyeOff, Loader2, X } from 'lucide-react'
+import { frError } from '../lib/errors'
 
 export function Logo({ className = '' }: { className?: string }) {
   return (
@@ -26,7 +27,7 @@ const STATUS_FR: Record<string, string> = {
   rejected: 'Refusé', failed: 'Échoué', suspended: 'Suspendu', revoked: 'Révoqué', expired: 'Expiré',
 }
 export const StatusPill = ({ status }: { status: string }) => (
-  <span className={`pill ${PILLS[status] ?? 'bg-slate-100 text-slate-600'}`}>{STATUS_FR[status] ?? status.replace('_', ' ')}</span>
+  <span className={`pill ${PILLS[status] ?? 'bg-slate-100 text-slate-600'}`}>{STATUS_FR[status] ?? 'Statut inconnu'}</span>
 )
 
 export function Empty({ icon, title, hint, action }: { icon?: ReactNode; title: string; hint?: string; action?: ReactNode }) {
@@ -51,7 +52,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
       <div className={`max-h-[90vh] w-full overflow-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`} onMouseDown={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-ink-soft hover:bg-ink-bg" aria-label="Fermer"><X size={18} /></button>
+          <button onClick={onClose} className="-m-1 rounded-lg p-2 text-ink-soft hover:bg-ink-bg" aria-label="Fermer"><X size={18} /></button>
         </div>
         {children}
       </div>
@@ -74,7 +75,7 @@ export function Dropdown({ label, icon, active, children, align = 'left' }: { la
         {icon}<span className="flex-1 truncate text-left">{label}</span><ChevronDown size={15} className="text-slate-400" />
       </button>
       {open && (
-        <div className={`absolute z-30 mt-2 w-72 rounded-xl border border-ink-line bg-white p-3 shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}>
+        <div className={`absolute z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-ink-line bg-white p-3 shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}>
           {children}
           <button type="button" className="btn-primary mt-3 w-full !py-2" onClick={() => setOpen(false)}>Valider</button>
         </div>
@@ -102,7 +103,7 @@ export const Field = ({ label, children, hint }: { label: string; children: Reac
 )
 
 export const ErrorBox = ({ message }: { message: string | null }) =>
-  message ? <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{message}</div> : null
+  message ? <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{frError(message)}</div> : null
 
 export function PasswordInput(props: Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   const [show, setShow] = useState(false)

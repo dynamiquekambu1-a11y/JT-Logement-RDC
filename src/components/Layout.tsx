@@ -39,7 +39,7 @@ export function Navbar() {
             </>
           )}
         </div>
-        <button className="md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
+        <button className="-m-2 p-2 md:hidden" onClick={() => setOpen(!open)} aria-label="Menu">{open ? <X /> : <Menu />}</button>
       </div>
       {open && (
         <div className="space-y-1 border-t border-ink-line bg-white px-4 py-3 md:hidden">
@@ -47,6 +47,7 @@ export function Navbar() {
           <div className="flex gap-2 pt-2">
             {profile ? (
               <>
+                <NotificationBell />
                 <Link to={homeFor(profile.role)} onClick={() => setOpen(false)} className="btn-primary flex-1">Tableau de bord</Link>
                 <button onClick={async () => { await signOut(); setOpen(false); nav('/') }} className="btn-outline">Déconnexion</button>
               </>
@@ -79,15 +80,23 @@ export function Footer() {
 
 export function MobileNav() {
   const { profile } = useAuth()
-  const post = profile?.role === 'landlord' ? '/proprietaire/annonces/nouvelle' : '/inscription?role=landlord'
+  const post = profile?.role === 'landlord' ? '/proprietaire/annonces/nouvelle' : profile ? '/proprietaires' : '/inscription?role=landlord'
+  // Chaque rôle garde un espace qui lui est accessible (pas de redirection forcée par ProtectedRoute).
+  const saved = profile?.role === 'tenant'
+    ? { to: '/locataire/favoris', label: 'Enregistrés' }
+    : profile?.role === 'landlord'
+      ? { to: '/proprietaire/annonces', label: 'Mes annonces' }
+      : profile?.role === 'admin'
+        ? { to: '/admin', label: 'Admin' }
+        : { to: '/connexion', label: 'Enregistrés' }
   const items: [string, string, React.ReactNode][] = [
     ['/', 'Accueil', <Home size={20} />], ['/annonces', 'Rechercher', <Search size={20} />], [post, 'Publier', <PlusCircle size={26} />],
-    [profile ? '/locataire/favoris' : '/connexion', 'Enregistrés', <Bookmark size={20} />], [profile ? homeFor(profile.role) : '/connexion', profile ? 'Compte' : 'Connexion', <User size={20} />],
+    [saved.to, saved.label, <Bookmark size={20} />], [profile ? homeFor(profile.role) : '/connexion', profile ? 'Compte' : 'Connexion', <User size={20} />],
   ]
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-ink-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
       {items.map(([to, label, icon], i) => (
-        <NavLink key={label} to={to} end={to === '/'} className={({ isActive }) => `flex flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${i === 2 ? 'text-brand' : isActive ? 'text-brand' : 'text-slate-500'}`}>{icon}{label}</NavLink>
+        <NavLink key={label} to={to} end={to === '/'} className={({ isActive }) => `flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-medium ${i === 2 ? 'text-brand' : isActive ? 'text-brand' : 'text-slate-500'}`}>{icon}{label}</NavLink>
       ))}
     </nav>
   )
@@ -135,7 +144,7 @@ export function DashboardLayout({ items, title }: { items: NavItem[]; title: str
       <div className="lg:pl-60">
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-ink-line bg-white px-4 sm:px-6">
           <div className="flex items-center gap-3">
-            <button className="lg:hidden" onClick={() => setOpen(true)} aria-label="Menu"><Menu /></button>
+            <button className="-m-2 p-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Menu"><Menu /></button>
             <h1 className="text-lg font-semibold">{title}</h1>
           </div>
           <div className="flex items-center gap-3">

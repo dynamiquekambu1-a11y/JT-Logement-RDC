@@ -35,7 +35,7 @@ export default function NotificationBell() {
         {unread > 0 && <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white">{unread}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-80 max-w-[90vw] rounded-xl border border-ink-line bg-white shadow-lg">
+        <div className="fixed inset-x-3 top-[4.25rem] z-40 rounded-xl border border-ink-line bg-white shadow-lg sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80 sm:max-w-[90vw]">
           <div className="flex items-center justify-between border-b border-ink-line px-4 py-3">
             <p className="text-sm font-semibold">Notifications</p>
             {unread > 0 && <button onClick={markAll} className="text-xs font-medium text-brand">Tout marquer comme lu</button>}

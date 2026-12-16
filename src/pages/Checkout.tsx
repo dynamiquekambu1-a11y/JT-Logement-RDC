@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { CheckCircle2, Clock, Copy, Lock, MessageCircle, ShieldCheck, Smartphone, XCircle } from 'lucide-react'
 import { getProperty, startManualPayment } from '../lib/api'
 import { PAYMENT_HOLDER, PAYMENT_NUMBERS, PAYMENT_WHATSAPP, PRICES, SUPPORT_EMAIL } from '../lib/config'
+import { frError } from '../lib/errors'
 import { usd, waLink } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { trackEvent } from '../lib/analytics'
@@ -35,7 +36,7 @@ export default function Checkout() {
     const { error } = await supabase.rpc('submit_free_listing', { pid: id })
     if (error) {
       if (String(error.message).includes('FREE_LIMIT_REACHED')) { setFree(0); setErr(`Vous avez utilisé vos ${PRICES.freeListings} publications gratuites (offre unique par compte). Vous pouvez payer $${PRICES.publication} à la place.`) }
-      else setErr(error.message)
+      else setErr(frError(error))
       setBusy(false); return
     }
     trackEvent('free_post', { item_category: 'publication' })
@@ -44,7 +45,7 @@ export default function Checkout() {
   const pay = async () => {
     setBusy(true); setErr(null)
     try { const r = await startManualPayment(kind, id); nav(`/paiement/retour?pid=${r.payment_id}`) }
-    catch (e: any) { setErr(e.message); setBusy(false) }
+    catch (e: any) { setErr(frError(e)); setBusy(false) }
   }
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">

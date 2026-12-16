@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { getProperty, shareOnce, viewOnce } from '../lib/api'
 import { PRICES } from '../lib/config'
+import { frError } from '../lib/errors'
 import { dateShort, waLink, usd } from '../lib/format'
 import type { PrivateInfo, Property } from '../lib/types'
 import { ErrorBox, Modal, PageSpinner, StatusPill } from '../components/ui'
@@ -32,7 +33,7 @@ export default function PropertyDetails() {
 
   useEffect(() => {
     if (!id) return
-    getProperty(id).then(setP).catch((e) => { setErr(e.message); setP(null) })
+    getProperty(id).then(setP).catch((e) => { setErr(frError(e)); setP(null) })
     viewOnce(id)
   }, [id])
   useEffect(() => {
@@ -57,7 +58,7 @@ export default function PropertyDetails() {
   const sendReport = async () => {
     if (!profile) return nav('/connexion', { state: { from: `/annonce/${p.id}` } })
     const { error } = await supabase.from('reports').insert({ property_id: p.id, reporter_id: profile.id, reason, details })
-    if (error) setErr(error.message); else { setMsg('Merci. Notre équipe va examiner cette annonce.'); setReport(false) }
+    if (error) setErr(frError(error)); else { setMsg('Merci. Notre équipe va examiner cette annonce.'); setReport(false) }
   }
 
   const place = [p.quartier, p.commune, 'Kinshasa'].filter(Boolean).join(', ')
@@ -71,7 +72,7 @@ export default function PropertyDetails() {
       <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
         <div>
           <div className="overflow-hidden rounded-2xl"><Collage images={images} title={p.title} onOpen={setLb} /></div>
-          {lb !== null && <Lightbox images={images} index={lb} onClose={() => setLb(null)} />}
+          {lb !== null && <Lightbox images={images} index={lb} title={p.title} onClose={() => setLb(null)} />}
           <div className="mt-6 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{p.title}</h1>

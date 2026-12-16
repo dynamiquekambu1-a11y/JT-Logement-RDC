@@ -7,6 +7,7 @@ import FilterBar from '../components/FilterBar'
 import PropertyCard, { PropertyGridSkeleton } from '../components/PropertyCard'
 import { Empty } from '../components/ui'
 import { filtersToParams, paramsToFilters, searchProperties, type Filters } from '../lib/api'
+import { frError } from '../lib/errors'
 import type { Property } from '../lib/types'
 import { PRICES } from '../lib/config'
 
@@ -22,7 +23,7 @@ export default function Browse() {
     setItems(null)
     searchProperties(paramsToFilters(params))
       .then((r) => { setItems(r.items); setCount(r.count); setError(null) })
-      .catch((e) => { setError(e.message); setItems([]) })
+      .catch((e) => { setError(frError(e, 'Impossible de charger les annonces.')); setItems([]) })
   }, [params])
 
   const loc = (params.get('location') ?? '').trim()

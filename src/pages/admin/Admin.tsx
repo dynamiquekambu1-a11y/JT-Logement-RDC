@@ -5,6 +5,7 @@ import { Banknote, Building2, Check, Download, Eye, KeyRound, Search, ShieldAler
 import { supabase } from '../../lib/supabase'
 import { useAsync } from '../../lib/useAsync'
 import { PROPERTY_SELECT, sortImages } from '../../lib/api'
+import { frError } from '../../lib/errors'
 import type { Payment, PrivateInfo, Profile, Property } from '../../lib/types'
 import { dateShort, usd } from '../../lib/format'
 import { Empty, ErrorBox, Modal, PageSpinner, StatCard, StatusPill } from '../../components/ui'
@@ -20,6 +21,11 @@ const PROPERTY_STATUS_FR: Record<string, string> = {
 }
 const PAYMENT_STATUS_FR: Record<string, string> = { pending: 'En attente', paid: 'Payé', failed: 'Échoué', refunded: 'Remboursé' }
 const ROLE_FR: Record<string, string> = { landlord: 'Propriétaire', tenant: 'Locataire', admin: 'Administrateur' }
+const ACTION_FR: Record<string, string> = {
+  property_status: "Statut d'annonce modifié", user_status: "Statut d'utilisateur modifié", refund: 'Paiement remboursé',
+  report_resolved: 'Signalement résolu', report_dismissed: 'Signalement rejeté', confirm_payment: 'Paiement confirmé', fail_payment: 'Paiement marqué en échec',
+}
+const TARGET_FR: Record<string, string> = { property: 'Annonce', user: 'Utilisateur', payment: 'Paiement', report: 'Signalement' }
 
 export function AdminDashboard() {
   const stats = useAsync(async () => { const { data, error } = await supabase.rpc('admin_stats'); if (error) throw error; return data as Stats })
@@ -69,7 +75,7 @@ export function ManageUsers() {
   const { data, loading, reload } = useAsync(async () => ((await supabase.from('profiles').select('*').order('created_at', { ascending: false })).data ?? []) as Profile[])
   const act = async (u: Profile, status: string, verified?: boolean) => {
     const { error } = await supabase.rpc('admin_set_user_status', { uid: u.id, new_status: status, make_verified: verified ?? null })
-    if (error) setErr(error.message); reload()
+    if (error) setErr(frError(error)); reload()
   }
   const rows = (data ?? []).filter((u) => (!role || u.role === role) && (`${u.full_name} ${u.email} ${u.phone} ${u.commune ?? ''}`.toLowerCase().includes(q.toLowerCase())))
   return (
@@ -102,9 +108,9 @@ export function ManageProperties() {
     let note: string | null = null
     if (s === 'rejected') { note = prompt('Motif du refus (affiché au propriétaire) :'); if (note === null) return }
     const { error } = await supabase.rpc('admin_set_property_status', { pid: p.id, new_status: s, note })
-    if (error) setErr(error.message); setView(null); reload()
+    if (error) setErr(frError(error)); setView(null); reload()
   }
-  const del = async (p: Property) => { if (!confirm(`Supprimer définitivement « ${p.title} » ?`)) return; const { error } = await supabase.from('properties').delete().eq('id', p.id); if (error) setErr(error.message); reload() }
+  const del = async (p: Property) => { if (!confirm(`Supprimer définitivement « ${p.title} » ?`)) return; const { error } = await supabase.from('properties').delete().eq('id', p.id); if (error) setErr(frError(error)); reload() }
   const open = async (p: Property) => { const { data } = await supabase.from('property_private').select('*').eq('property_id', p.id).maybeSingle(); setView({ p, priv: data as PrivateInfo | null }) }
   return (
     <div className="space-y-4"><ErrorBox message={err} />
@@ -153,14 +159,14 @@ export function ManagePayments() {
     const ref = prompt(`Confirmer la réception de ${usd(p.amount)} par Mobile Money ?\n\nRéférence de transaction (facultatif) :`, '')
     if (ref === null) return
     const { error } = await supabase.rpc('admin_confirm_payment', { pay: p.id, ref: ref.trim() || null })
-    if (error) setErr(error.message); reload()
+    if (error) setErr(frError(error)); reload()
   }
   const failPay = async (p: Payment) => {
     if (!confirm(`Marquer ce paiement de ${usd(p.amount)} comme ÉCHOUÉ ? L'utilisateur ne sera pas débloqué.`)) return
     const { error } = await supabase.rpc('admin_fail_payment', { pay: p.id })
-    if (error) setErr(error.message); reload()
+    if (error) setErr(frError(error)); reload()
   }
-  const refund = async (p: Payment) => { if (!confirm(`Enregistrer un remboursement de ${usd(p.amount)} ? ${p.type === 'unlock' ? 'Le locataire perdra accès aux coordonnées. ' : ''}Pensez à renvoyer l'argent par Mobile Money.`)) return; const { error } = await supabase.rpc('admin_refund_payment', { pay: p.id }); if (error) setErr(error.message); reload() }
+  const refund = async (p: Payment) => { if (!confirm(`Enregistrer un remboursement de ${usd(p.amount)} ? ${p.type === 'unlock' ? 'Le locataire perdra accès aux coordonnées. ' : ''}Pensez à renvoyer l'argent par Mobile Money.`)) return; const { error } = await supabase.rpc('admin_refund_payment', { pay: p.id }); if (error) setErr(frError(error)); reload() }
   const exportCsv = () => {
     const rows = [['id', 'date', 'type', 'user', 'email', 'property', 'amount', 'currency', 'status', 'provider_ref'], ...(data ?? []).map((p) => [p.id, p.paid_at ?? p.created_at, p.type, p.profiles?.full_name ?? '', p.profiles?.email ?? '', p.properties?.title ?? '', p.amount, p.currency ?? 'USD', p.status, p.provider_ref ?? ''])]
     const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n')
@@ -193,8 +199,8 @@ export function ManagePayments() {
 export function ManageReports() {
   const [err, setErr] = useState<string | null>(null)
   const { data, loading, reload } = useAsync(async () => ((await supabase.from('reports').select('*, properties(id,title,status), profiles(full_name)').order('created_at', { ascending: false })).data ?? []) as any[])
-  const resolve = async (id: string, s: string) => { const { error } = await supabase.rpc('admin_resolve_report', { rid: id, new_status: s }); if (error) setErr(error.message); reload() }
-  const suspend = async (pid: string, rid: string) => { const { error } = await supabase.rpc('admin_set_property_status', { pid, new_status: 'suspended', note: 'Signalée par un utilisateur' }); if (error) return setErr(error.message); resolve(rid, 'resolved') }
+  const resolve = async (id: string, s: string) => { const { error } = await supabase.rpc('admin_resolve_report', { rid: id, new_status: s }); if (error) setErr(frError(error)); reload() }
+  const suspend = async (pid: string, rid: string) => { const { error } = await supabase.rpc('admin_set_property_status', { pid, new_status: 'suspended', note: 'Signalée par un utilisateur' }); if (error) return setErr(frError(error)); resolve(rid, 'resolved') }
   if (loading) return <PageSpinner />
   if (!data?.length) return <Empty icon={<ShieldAlert size={36} />} title="Aucun signalement" hint="Les signalements envoyés par les locataires apparaissent ici." />
   return (
@@ -211,7 +217,7 @@ export function ManageReports() {
 export function AdminSettings() {
   const [msg, setMsg] = useState<string | null>(null)
   const logs = useAsync(async () => ((await supabase.from('admin_logs').select('*').order('created_at', { ascending: false }).limit(25)).data ?? []) as any[])
-  const run = async () => { const { data, error } = await supabase.rpc('admin_run_expiry'); setMsg(error ? error.message : `Terminé. ${data} annonce(s) expirée(s).`); logs.reload() }
+  const run = async () => { const { data, error } = await supabase.rpc('admin_run_expiry'); setMsg(error ? frError(error) : `Terminé. ${data} annonce(s) expirée(s).`); logs.reload() }
   return (
     <div className="space-y-5">
       <div className="card p-5"><h2 className="font-semibold">Tarifs (fixes pour le moment)</h2>
@@ -220,7 +226,7 @@ export function AdminSettings() {
       <div className="card p-5"><h2 className="font-semibold">Expiration des annonces</h2><p className="mt-1 text-sm text-ink-soft">Expire les annonces au-delà de leurs {PRICES.listingDays} jours et prévient les propriétaires 3 jours avant. Programmez-le chaque jour (voir README) ou lancez-le ici.</p>
         <button className="btn-outline mt-3" onClick={run}>Lancer l'expiration maintenant</button>{msg && <p className="mt-2 text-sm text-ink-soft">{msg}</p>}</div>
       <div className="card p-5"><h2 className="font-semibold">Journal d'activité administrateur</h2>
-        <div className="mt-3 divide-y divide-ink-line text-sm">{(logs.data ?? []).map((l) => <div key={l.id} className="flex justify-between gap-3 py-2"><span><b>{l.action}</b> <span className="text-ink-soft">{l.target_type} {String(l.target_id).slice(0, 8)}</span></span><span className="text-xs text-ink-soft">{dateShort(l.created_at)}</span></div>)}{!logs.data?.length && <p className="py-4 text-ink-soft">Aucune activité pour le moment.</p>}</div></div>
+        <div className="mt-3 divide-y divide-ink-line text-sm">{(logs.data ?? []).map((l) => <div key={l.id} className="flex justify-between gap-3 py-2"><span><b>{ACTION_FR[l.action] ?? 'Action administrateur'}</b> <span className="text-ink-soft">{TARGET_FR[l.target_type] ?? 'Élément'} {String(l.target_id).slice(0, 8)}</span></span><span className="text-xs text-ink-soft">{dateShort(l.created_at)}</span></div>)}{!logs.data?.length && <p className="py-4 text-ink-soft">Aucune activité pour le moment.</p>}</div></div>
     </div>
   )
 }

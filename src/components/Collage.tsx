@@ -21,7 +21,7 @@ export default function Collage({ images, title, onOpen, className = '' }: { ima
   )
 }
 
-export function Lightbox({ images, index, onClose }: { images: PropertyImage[]; index: number; onClose: () => void }) {
+export function Lightbox({ images, index, onClose, title }: { images: PropertyImage[]; index: number; onClose: () => void; title?: string }) {
   const [i, setI] = useState(index)
   const n = images.length
   useEffect(() => {
@@ -38,7 +38,7 @@ export function Lightbox({ images, index, onClose }: { images: PropertyImage[]; 
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90" onClick={onClose}>
       <button className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white hover:bg-white/25" onClick={onClose} aria-label="Fermer"><X size={22} /></button>
       {n > 1 && <button className="absolute left-3 rounded-full bg-white/15 p-2 text-white hover:bg-white/25" onClick={(e) => { e.stopPropagation(); setI((i - 1 + n) % n) }} aria-label="Photo précédente"><ChevronLeft size={26} /></button>}
-      <img src={images[i].url} alt="" className="max-h-[92vh] max-w-[96vw] object-contain" onClick={(e) => e.stopPropagation()} />
+      <img src={images[i].url} alt={title ? `${title} - photo ${i + 1}` : `Photo ${i + 1}`} className="max-h-[92vh] max-w-[96vw] object-contain" onClick={(e) => e.stopPropagation()} />
       {n > 1 && <button className="absolute right-3 rounded-full bg-white/15 p-2 text-white hover:bg-white/25" onClick={(e) => { e.stopPropagation(); setI((i + 1) % n) }} aria-label="Photo suivante"><ChevronRight size={26} /></button>}
       <span className="absolute bottom-4 rounded-full bg-black/50 px-3 py-1 text-xs text-white">{i + 1} / {n}</span>
     </div>

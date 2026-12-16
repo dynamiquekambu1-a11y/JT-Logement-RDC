@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import { Building2, KeyRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { homeFor, useAuth } from '../lib/auth'
+import { frError } from '../lib/errors'
 import { COMMUNES, PRICES } from '../lib/config'
 import { ErrorBox, Field, Logo, PasswordInput, Spinner } from '../components/ui'
 import type { Role } from '../lib/types'
@@ -34,7 +35,7 @@ export function Login() {
     e.preventDefault(); setBusy(true); setErr(null)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     setBusy(false)
-    if (error) setErr(error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : error.message)
+    if (error) setErr(frError(error))
     else setDone(true)
   }
   return (
@@ -69,7 +70,7 @@ export function Register() {
     setBusy(true)
     const { password, email, ...meta } = f
     const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { ...meta, role }, emailRedirectTo: window.location.origin } })
-    if (error) { setBusy(false); return setErr(error.message) }
+    if (error) { setBusy(false); return setErr(frError(error)) }
     let session = data.session
     if (!session) {
       // les comptes sont actifs immédiatement : on se connecte tout de suite si le projet n'a pas renvoyé de session
@@ -123,7 +124,7 @@ export function ForgotPassword() {
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null)
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reinitialiser-mot-de-passe` })
-    if (error) setErr(error.message); else setSent(true)
+    if (error) setErr(frError(error)); else setSent(true)
   }
   return (
     <Shell title="Mot de passe oublié" subtitle="Nous vous enverrons un lien de réinitialisation par e-mail.">
@@ -145,7 +146,7 @@ export function ResetPassword() {
     e.preventDefault()
     if (pw.length < 8) return setErr('Le mot de passe doit contenir au moins 8 caractères.')
     const { error } = await supabase.auth.updateUser({ password: pw })
-    if (error) setErr(error.message); else nav('/connexion', { replace: true })
+    if (error) setErr(frError(error)); else nav('/connexion', { replace: true })
   }
   return (
     <Shell title="Choisissez un nouveau mot de passe" subtitle="Ouvrez cette page depuis le lien reçu par e-mail.">

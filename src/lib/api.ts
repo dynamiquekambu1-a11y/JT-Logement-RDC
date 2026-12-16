@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { cleanFilter } from './format'
+import { frError } from './errors'
 import type { Property } from './types'
 
 export interface Filters {
@@ -43,7 +44,7 @@ export async function getProperty(id: string) {
 /** Crée un paiement Mobile Money en attente (confirmé ensuite par un administrateur). */
 export async function startManualPayment(type: 'publication' | 'unlock', propertyId: string) {
   const { data, error } = await supabase.rpc('start_manual_payment', { p_type: type, p_property_id: propertyId })
-  if (error) throw new Error(error.message)
+  if (error) throw new Error(frError(error))
   return data as { payment_id: string; amount: number; currency: string }
 }
 

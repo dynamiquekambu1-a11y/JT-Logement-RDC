@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth'
 import { LANDMARKS, PRICES, PROPERTY_TYPES, QUARTIERS } from '../../lib/config'
 import { COMMUNE_GROUPS } from '../../lib/provinces'
 import { PROPERTY_SELECT, sortImages } from '../../lib/api'
+import { frError } from '../../lib/errors'
 import type { Property, PropertyImage } from '../../lib/types'
 import { ErrorBox, Field, PageSpinner, Spinner } from '../../components/ui'
 import Collage from '../../components/Collage'
@@ -20,6 +21,7 @@ export default function ListingForm() {
   const nav = useNavigate()
   const editing = !!id
   const [loading, setLoading] = useState(editing)
+  const [status, setStatus] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [images, setImages] = useState<Img[]>([])
@@ -39,6 +41,7 @@ export default function ListingForm() {
       const { data: priv } = await supabase.from('property_private').select('*').eq('property_id', id).maybeSingle()
       if (data) {
         const p = sortImages(data as Property)
+        setStatus(p.status)
         setF({ title: p.title, property_type: p.property_type, monthly_rent: String(p.monthly_rent), commune: p.commune, quartier: p.quartier ?? '', landmark: p.landmark ?? '', bedrooms: String(p.bedrooms), bathrooms: String(p.bathrooms), furnished: p.furnished, available_from: p.available_from ?? '', description: p.description, exact_address: priv?.exact_address ?? '', phone: priv?.phone ?? '', whatsapp: priv?.whatsapp ?? '' })
         setImages((p.property_images ?? []) as Img[])
       }
@@ -94,8 +97,14 @@ export default function ListingForm() {
           const { error: ie } = await supabase.from('property_images').insert({ property_id: pid, url, storage_path: path, position: i }); if (ie) throw ie
         } else if (im.id) await supabase.from('property_images').update({ position: i }).eq('id', im.id)
       }
+      // Une annonce déjà soumise (en attente, en ligne, suspendue) reste dans son état après modification :
+      // on revient à la liste au lieu de renvoyer vers le paiement.
+      if (editing && status && !['draft', 'rejected', 'expired'].includes(status)) {
+        nav('/proprietaire/annonces', { replace: true })
+        return
+      }
       nav(`/paiement/publication/${pid}`, { replace: true })
-    } catch (e: any) { setErr(e.message ?? 'Une erreur est survenue.'); setBusy(false) }
+    } catch (e: any) { setErr(frError(e)); setBusy(false) }
   }
 
   if (loading) return <PageSpinner />
@@ -166,7 +175,7 @@ export default function ListingForm() {
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <button type="button" className="btn-outline" onClick={() => nav('/proprietaire/annonces')}>Annuler</button>
-        <button className="btn-primary" disabled={busy}>{busy ? <Spinner /> : 'Enregistrer & prévisualiser'}</button>
+        <button className="btn-primary" disabled={busy}>{busy ? <Spinner /> : editing && status && !['draft', 'rejected', 'expired'].includes(status) ? 'Enregistrer les modifications' : 'Enregistrer & prévisualiser'}</button>
       </div>
     </form>
   )
