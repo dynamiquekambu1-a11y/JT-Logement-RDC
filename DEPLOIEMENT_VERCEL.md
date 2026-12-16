@@ -16,7 +16,7 @@ Le fichier `vercel.json` à la racine applique déjà le build, le routage SPA, 
 | Install Command | `npm install` |
 | Build Command | `npm run build` |
 | Output Directory | `dist` |
-| Node.js Version | **20.x** (`engines` dans `package.json`) |
+| Node.js Version | **26.x** (`engines` dans `package.json`) |
 | Environment Variables | voir §2 |
 
 > `vercel.json` déclare `framework`, `installCommand`, `buildCommand`, `outputDirectory`, la fonction `api/sitemap.js` (512 Mo, 30 s) et les en-têtes de sécurité. Les valeurs du tableau servent de contrôle dans **Settings → General / Build & Development Settings**.
