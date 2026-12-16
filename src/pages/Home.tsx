@@ -53,12 +53,12 @@ export default function Home() {
       <div className="bg-white shadow-sm">
         <div className="mx-auto max-w-5xl">
           <div className="relative h-44 overflow-hidden bg-brand-50 sm:h-72 sm:rounded-b-2xl">
-            <img src="/photos/house.jpg" alt="Maison à louer à Kinshasa" className="h-full w-full object-cover" />
+            <img src="/images/banners/banniere-accueil-kinshasa.jpg" alt="Maison à louer à Kinshasa, RDC" width={1200} height={525} className="h-full w-full object-cover" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
           </div>
           <div className="relative px-4 pb-0 sm:px-8">
             <div className="-mt-12 flex flex-col gap-4 sm:-mt-10 sm:flex-row sm:items-end">
-              <img src="/logo-square.png" alt="JT-Logement-RDC" className="h-24 w-24 rounded-full border-4 border-white bg-white object-cover shadow-md sm:h-36 sm:w-36" />
+              <img src="/images/logo/logo-marque.png" alt="JT Logement RDC" width={144} height={144} className="h-24 w-24 rounded-full border-4 border-white bg-white object-contain shadow-md sm:h-36 sm:w-36" />
               <div className="flex-1 pb-1">
                 <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">JT-Logement-RDC <BadgeCheck size={22} className="text-brand" /></h1>
                 <p className="text-sm text-ink-soft">Logement à Kinshasa, RDC · 24 communes · {total} annonce{total === 1 ? '' : 's'}</p>
@@ -99,7 +99,7 @@ export default function Home() {
             <>
               <div className="card p-3 sm:p-4">
                 <div className="mb-3 flex items-center gap-3">
-                  <img src="/logo-square.png" alt="" className="h-10 w-10 rounded-full border border-ink-line" />
+                  <img src="/images/logo/logo-marque.png" alt="" width={40} height={40} className="h-10 w-10 rounded-full border border-ink-line object-contain" />
                   <Link to={post} className="flex-1 rounded-full bg-ink-bg px-4 py-2.5 text-left text-[15px] text-ink-soft transition hover:bg-ink-line">Vous avez un logement à louer ? Publiez-le avec jusqu'à 4 photos…</Link>
                 </div>
                 <div className="mb-3 flex gap-2 border-t border-ink-line pt-3"><Link to={post} className="btn-ghost flex-1 text-slate-600"><Camera size={18} className="text-green-600" />Photos</Link><Link to={post} className="btn-ghost flex-1 text-slate-600"><MapPin size={18} className="text-red-500" />Localisation</Link></div>

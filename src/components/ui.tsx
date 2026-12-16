@@ -3,11 +3,27 @@ import { Link } from 'react-router-dom'
 import { ChevronDown, Eye, EyeOff, Loader2, X } from 'lucide-react'
 import { frError } from '../lib/errors'
 
-export function Logo({ className = '' }: { className?: string }) {
+export function Logo({ className = '', withFlag = true }: { className?: string; withFlag?: boolean }) {
   return (
-    <Link to="/" className={`flex items-center gap-2 ${className}`}>
-      <img src="/logo.png" alt="JT-Logement-RDC" className="h-8 w-auto" />
+    <Link to="/" className={`flex items-center gap-2 ${className}`} aria-label="JT Logement RDC — accueil">
+      <img
+        src="/images/logo/logo-marque.png"
+        alt="JT Logement RDC"
+        width={36}
+        height={36}
+        className="h-9 w-9 shrink-0 object-contain"
+      />
       <span className="text-[15px] font-bold tracking-tight">JT-<span className="text-brand">Logement</span>-RDC</span>
+      {withFlag && (
+        <img
+          src="/images/rdc/drapeau-rdc.jpg"
+          alt="Drapeau de la République démocratique du Congo"
+          width={24}
+          height={14}
+          loading="lazy"
+          className="h-3.5 w-auto shrink-0 rounded-[2px] ring-1 ring-black/10"
+        />
+      )}
     </Link>
   )
 }

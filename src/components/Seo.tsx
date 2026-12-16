@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { SITE_NAME, SITE_URL } from '../lib/config'
 
-const DEFAULT_IMAGE = '/logo-square.png'
+const DEFAULT_IMAGE = '/images/logo/logo-marque.png'
 
 function setMeta(attr: 'name' | 'property', key: string, content: string | null) {
   let el = document.head.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`)

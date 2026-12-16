@@ -10,7 +10,7 @@ import Comments, { Initial } from './Comments'
 import { useToast } from './Toast'
 
 export function Avatar({ p, size = 40 }: { p: Property; size?: number }) {
-  if (p.is_demo || !p.landlord_id) return <img src="/logo-square.png" alt="" style={{ width: size, height: size }} className="shrink-0 rounded-full border border-ink-line object-cover" />
+  if (p.is_demo || !p.landlord_id) return <img src="/images/logo/logo-marque.png" alt="" width={size} height={size} style={{ width: size, height: size }} className="shrink-0 rounded-full border border-ink-line object-cover" />
   return <Initial name={p.author_name ?? ''} size={size} />
 }
 
