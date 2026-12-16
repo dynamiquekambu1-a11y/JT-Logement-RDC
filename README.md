@@ -75,7 +75,7 @@ Variables d'environnement (voir `.env.example`) :
 
 ## 3. Déployer
 
-**Vercel :** importez le dépôt, ajoutez les variables `VITE_*`, build `npm run build`, dossier de sortie `dist` (`vercel.json` gère le routage et `/sitemap.xml`).
+**Vercel :** importez le dépôt, ajoutez les variables `VITE_*`, build `npm run build`, dossier de sortie `dist` (`vercel.json` gère le routage, les en-têtes de sécurité et `/sitemap.xml`). Guide détaillé : [`DEPLOIEMENT_VERCEL.md`](DEPLOIEMENT_VERCEL.md).
 **Render :** New → Blueprint (utilise `render.yaml`), renseignez les variables `VITE_*`.
 
 N'oubliez pas d'ajouter l'URL de production dans Supabase → Authentication → URL Configuration.
