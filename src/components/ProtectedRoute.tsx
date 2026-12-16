@@ -3,8 +3,8 @@ import { useAuth, homeFor } from '../lib/auth'
 import { PageSpinner } from './ui'
 import type { Role } from '../lib/types'
 
-export default function ProtectedRoute({ roles }: { roles?: Role[] }) {
-  const { session, profile, loading } = useAuth()
+export default function ProtectedRoute({ roles, allowOwner }: { roles?: Role[]; allowOwner?: boolean }) {
+  const { session, profile, isOwner, loading } = useAuth()
   const loc = useLocation()
   if (loading) return <PageSpinner />
   if (!session) return <Navigate to="/connexion" state={{ from: loc.pathname + loc.search }} replace />
@@ -12,6 +12,7 @@ export default function ProtectedRoute({ roles }: { roles?: Role[] }) {
   if (profile.status === 'suspended') {
     return <div className="mx-auto max-w-md px-4 py-20 text-center"><h2 className="text-xl font-semibold">Compte suspendu</h2><p className="mt-2 text-ink-soft">Votre compte a été suspendu. Veuillez contacter le support.</p></div>
   }
-  if (roles && !roles.includes(profile.role)) return <Navigate to={homeFor(profile.role)} replace />
+  // Le compte OWNER peut accéder à l'espace propriétaire en plus de /admin.
+  if (roles && !roles.includes(profile.role) && !(allowOwner && isOwner)) return <Navigate to={homeFor(profile.role)} replace />
   return <Outlet />
 }

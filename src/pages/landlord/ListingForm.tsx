@@ -17,11 +17,12 @@ type Img = PropertyImage & { file?: File; preview?: string }
 
 export default function ListingForm() {
   const { id } = useParams()
-  const { profile } = useAuth()
+  const { profile, isOwner } = useAuth()
   const nav = useNavigate()
   const editing = !!id
   const [loading, setLoading] = useState(editing)
   const [status, setStatus] = useState<string | null>(null)
+  const [ownerId, setOwnerId] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [images, setImages] = useState<Img[]>([])
@@ -30,8 +31,16 @@ export default function ListingForm() {
     title: '', property_type: 'Chambre simple', monthly_rent: '', commune: '', quartier: '', landmark: '', bedrooms: '1', bathrooms: '1',
     furnished: false, available_from: '', description: '', exact_address: '', phone: profile?.phone ?? '', whatsapp: profile?.whatsapp ?? '',
   })
-  const [quota, setQuota] = useState<{ used: number; free: number; remaining: number } | null>(null)
-  useEffect(() => { supabase.rpc('landlord_quota').then(({ data }) => { const q: any = Array.isArray(data) ? data[0] : data; if (q) { const lim = Number(q.limit ?? PRICES.freeListings), used = Number(q.used ?? 0); setQuota({ used, free: lim, remaining: Math.max(0, lim - used) }) } }) }, [])
+  const [quota, setQuota] = useState<{ used: number; free: number; remaining: number; unlimited?: boolean } | null>(null)
+  useEffect(() => {
+    supabase.rpc('landlord_quota').then(({ data }) => {
+      const q: any = Array.isArray(data) ? data[0] : data
+      if (!q) return
+      if (q.unlimited) { setQuota({ used: 0, free: 0, remaining: 0, unlimited: true }); return }
+      const lim = Number(q.limit ?? PRICES.freeListings), used = Number(q.used ?? 0)
+      setQuota({ used, free: lim, remaining: Math.max(0, lim - used) })
+    })
+  }, [])
   const set = (k: keyof typeof f, v: string | boolean) => setF((s) => ({ ...s, [k]: v }))
 
   useEffect(() => {
@@ -42,6 +51,7 @@ export default function ListingForm() {
       if (data) {
         const p = sortImages(data as Property)
         setStatus(p.status)
+        setOwnerId(p.landlord_id)
         setF({ title: p.title, property_type: p.property_type, monthly_rent: String(p.monthly_rent), commune: p.commune, quartier: p.quartier ?? '', landmark: p.landmark ?? '', bedrooms: String(p.bedrooms), bathrooms: String(p.bathrooms), furnished: p.furnished, available_from: p.available_from ?? '', description: p.description, exact_address: priv?.exact_address ?? '', phone: priv?.phone ?? '', whatsapp: priv?.whatsapp ?? '' })
         setImages((p.property_images ?? []) as Img[])
       }
@@ -99,8 +109,24 @@ export default function ListingForm() {
       }
       // Une annonce déjà soumise (en attente, en ligne, suspendue) reste dans son état après modification :
       // on revient à la liste au lieu de renvoyer vers le paiement.
-      if (editing && status && !['draft', 'rejected', 'expired'].includes(status)) {
-        nav('/proprietaire/annonces', { replace: true })
+      const alreadyPublished = editing && !!status && !['draft', 'rejected', 'expired'].includes(status)
+      const mine = !editing || ownerId === profile.id
+      if (alreadyPublished) {
+        nav(mine ? '/proprietaire/annonces' : '/admin/annonces', { replace: true })
+        return
+      }
+      if (isOwner) {
+        // Le compte propriétaire principal publie immédiatement, gratuitement et
+        // sans limite : jamais de redirection vers le paiement. Pour l'annonce
+        // d'un autre propriétaire, on revient à l'administration (il ne faut pas
+        // consommer le quota de ce propriétaire à sa place).
+        if (mine) {
+          const { error: se } = await supabase.rpc('submit_free_listing', { pid })
+          if (se) throw se
+          nav('/proprietaire/annonces', { replace: true, state: { submitted: true } })
+          return
+        }
+        nav('/admin/annonces', { replace: true })
         return
       }
       nav(`/paiement/publication/${pid}`, { replace: true })
@@ -109,10 +135,18 @@ export default function ListingForm() {
 
   if (loading) return <PageSpinner />
   const quartierSuggestions = f.commune ? (QUARTIERS[f.commune] ?? []) : []
+  const alreadyPublished = editing && !!status && !['draft', 'rejected', 'expired'].includes(status)
+  const mine = !editing || ownerId === profile?.id
   return (
     <form onSubmit={submit} className="mx-auto max-w-3xl space-y-6">
       <ErrorBox message={err} />
-      {!editing && quota && (
+      {!editing && isOwner && (
+        <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
+          <Gift size={20} className="shrink-0" />
+          <span><b>Compte propriétaire principal : publications gratuites illimitées.</b> Votre annonce sera mise en ligne immédiatement, sans paiement.</span>
+        </div>
+      )}
+      {!editing && !isOwner && quota && !quota.unlimited && (
         <div className={`flex items-center gap-3 rounded-xl p-4 text-sm ${quota.remaining > 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
           <Gift size={20} className="shrink-0" />
           {quota.remaining > 0 ? <span><b>{quota.remaining} publication{quota.remaining === 1 ? '' : 's'} gratuite{quota.remaining === 1 ? '' : 's'} restante{quota.remaining === 1 ? '' : 's'} sur {quota.free} (offre unique par compte, valable à vie).</b> Celle-ci ne coûtera rien.</span> : <span><b>Vous avez utilisé vos {quota.free} publications gratuites.</b> Cette annonce coûte ${PRICES.publication} (les gratuités sont valables une seule fois par compte et ne se renouvellent jamais).</span>}
@@ -175,7 +209,7 @@ export default function ListingForm() {
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <button type="button" className="btn-outline" onClick={() => nav('/proprietaire/annonces')}>Annuler</button>
-        <button className="btn-primary" disabled={busy}>{busy ? <Spinner /> : editing && status && !['draft', 'rejected', 'expired'].includes(status) ? 'Enregistrer les modifications' : 'Enregistrer & prévisualiser'}</button>
+        <button className="btn-primary" disabled={busy}>{busy ? <Spinner /> : alreadyPublished || (isOwner && !mine) ? 'Enregistrer les modifications' : isOwner ? (editing ? 'Enregistrer & republier gratuitement' : 'Enregistrer & publier gratuitement') : 'Enregistrer & prévisualiser'}</button>
       </div>
     </form>
   )

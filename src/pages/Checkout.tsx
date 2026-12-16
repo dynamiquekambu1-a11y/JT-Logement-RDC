@@ -12,6 +12,7 @@ import { ErrorBox, PageSpinner, Spinner } from '../components/ui'
 import PostCard from '../components/PostCard'
 import { Gift } from 'lucide-react'
 import { useToast } from '../components/Toast'
+import { useAuth } from '../lib/auth'
 
 const paymentRef = (id: string) => id.slice(0, 8).toUpperCase()
 
@@ -23,14 +24,16 @@ export default function Checkout() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [free, setFree] = useState<number | null>(null)
+  const { isOwner } = useAuth()
   const nav = useNavigate()
-  useEffect(() => { if (kind === 'publication') supabase.rpc('landlord_quota').then(({ data }) => { const q: any = Array.isArray(data) ? data[0] : data; setFree(q ? Math.max(0, Number(q.limit ?? PRICES.freeListings) - Number(q.used ?? 0)) : 0) }); else setFree(0) }, [kind])
+  useEffect(() => { if (kind === 'publication') supabase.rpc('landlord_quota').then(({ data }) => { const q: any = Array.isArray(data) ? data[0] : data; if (!q || q.unlimited || q.limit == null) setFree(0); else setFree(Math.max(0, Number(q.limit) - Number(q.used ?? 0))) }); else setFree(0) }, [kind])
   useEffect(() => { getProperty(id).then(setP).catch(() => setP(null)) }, [id])
   if (p === undefined) return <PageSpinner />
   if (!p) return <div className="py-20 text-center text-ink-soft">Annonce introuvable.</div>
 
   const amount = kind === 'unlock' ? PRICES.unlock : PRICES.publication
-  const useFree = kind === 'publication' && (free ?? 0) > 0
+  const ownerFree = kind === 'publication' && isOwner
+  const useFree = kind === 'publication' && ((free ?? 0) > 0 || ownerFree)
   const publishFree = async () => {
     setBusy(true); setErr(null)
     const { error } = await supabase.rpc('submit_free_listing', { pid: id })
@@ -43,6 +46,7 @@ export default function Checkout() {
     nav('/proprietaire/annonces', { replace: true, state: { submitted: true } })
   }
   const pay = async () => {
+    if (ownerFree) { await publishFree(); return }
     setBusy(true); setErr(null)
     try { const r = await startManualPayment(kind, id); nav(`/paiement/retour?pid=${r.payment_id}`) }
     catch (e: any) { setErr(frError(e)); setBusy(false) }
@@ -55,6 +59,7 @@ export default function Checkout() {
         <PostCard p={p} />
         <div className="card p-5">
           <div className="flex items-baseline justify-between border-b border-ink-line pb-4"><p className="font-medium">{kind === 'unlock' ? 'Débloquer les coordonnées' : `Publier l'annonce (${PRICES.listingDays} jours)`}</p><p className="text-2xl font-bold text-brand">{useFree ? 'Gratuit' : usd(amount)}</p></div>
+          {ownerFree && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"><b>Compte propriétaire principal :</b> publication gratuite et illimitée, mise en ligne immédiate sans validation ni paiement.</p>}
           <ul className="mt-4 space-y-2 text-sm text-slate-700">
             {(kind === 'unlock'
               ? ['Adresse exacte, numéro de téléphone et WhatsApp', 'Accès permanent, même si l\'annonce expire', 'Paiement unique, sans abonnement', 'Frais de mise en relation : ne garantit pas l\'obtention du logement']
@@ -64,11 +69,11 @@ export default function Checkout() {
           <label className="mt-5 flex items-start gap-2 text-sm text-ink-soft"><input type="checkbox" className="mt-0.5" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             <span>J'accepte les <Link to="/legal/conditions" target="_blank" className="text-brand">Conditions générales</Link> et les <Link to="/legal/remboursements" target="_blank" className="text-brand">conditions de remboursement</Link>{kind === 'publication' && ', et j\'accepte que mes coordonnées soient montrées aux locataires qui paient pour les débloquer'}.</span></label>
           <div className="mt-4"><ErrorBox message={err} /></div>
-          {useFree && <p className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"><Gift size={16} />{free} publication{free === 1 ? '' : 's'} gratuite{free === 1 ? '' : 's'} restante{free === 1 ? '' : 's'} sur {PRICES.freeListings} (une seule fois par compte) — aucun paiement nécessaire.</p>}
+          {useFree && !ownerFree && <p className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"><Gift size={16} />{free} publication{free === 1 ? '' : 's'} gratuite{free === 1 ? '' : 's'} restante{free === 1 ? '' : 's'} sur {PRICES.freeListings} (une seule fois par compte) — aucun paiement nécessaire.</p>}
           {useFree
-            ? <button onClick={publishFree} disabled={!agree || busy} className="btn-primary mt-4 w-full">{busy ? <Spinner /> : <><Gift size={16} />Publier gratuitement</>}</button>
+            ? <button onClick={publishFree} disabled={!agree || busy} className="btn-primary mt-4 w-full">{busy ? <Spinner /> : <><Gift size={16} />{ownerFree ? 'Publier gratuitement (immédiat)' : 'Publier gratuitement'}</>}</button>
             : <button onClick={pay} disabled={!agree || busy || free === null} className="btn-primary mt-4 w-full">{busy ? <Spinner /> : <><Lock size={16} />Payer {usd(amount)} par Mobile Money</>}</button>}
-          <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-ink-soft"><ShieldCheck size={14} />Paiement Mobile Money (Airtel Money, Orange Money, M-Pesa). Aucun détail bancaire n'est demandé.</p>
+          {!ownerFree && <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-ink-soft"><ShieldCheck size={14} />Paiement Mobile Money (Airtel Money, Orange Money, M-Pesa). Aucun détail bancaire n'est demandé.</p>}
         </div>
       </div>
     </div>

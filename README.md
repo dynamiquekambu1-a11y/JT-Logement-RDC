@@ -23,12 +23,12 @@ Marketplace de logement en français pour la ville-province de **Kinshasa** (Ré
    - `005_open_signup.sql` — inscription ouverte, comptes actifs immédiatement
    - `006_social_feed.sql` — likes, commentaires, partages, quota gratuit et `submit_free_listing`
    - `007_paiement_manuel.sql` — paiement Mobile Money manuel (`start_manual_payment`, `admin_confirm_payment`, `admin_fail_payment`)
+   - `008_owner_super_admin.sql` — propriétaire principal (SUPER ADMIN / OWNER) : publications gratuites illimitées sans paiement, accès admin complet (mécanisme serveur `app_owners` + `is_owner()`)
 3. **Authentication → URL Configuration** : renseignez l'URL de votre site (Site URL + Redirect URLs), par exemple `https://jt-logement-rdc.vercel.app` et `http://localhost:5173`.
-4. **Premier administrateur** : inscrivez-vous normalement dans l'application, puis dans le SQL Editor :
-   ```sql
-   update public.profiles set role = 'admin', status = 'active' where email = 'votre@email.com';
-   ```
-   (Un compte ne peut jamais s'attribuer lui-même le rôle admin depuis l'application.)
+4. **Propriétaire principal (SUPER ADMIN / OWNER)** : créez d'abord votre compte dans l'application (`/inscription`), puis exécutez dans le SQL Editor :
+   - **`supabase/SETUP_OWNER_SUPER_ADMIN.sql`** (e-mail cible : `dynamiquekambu1@gmail.com`, modifiable en tête de script).
+   Ce script idempotent enregistre le compte dans `public.app_owners` (clé = UUID Auth), le passe `admin` actif et vérifié. Son quota devient illimité et gratuit, il publie sans jamais passer par le paiement, et il accède à tout `/admin`. Les autres comptes gardent leurs 2 publications gratuites à vie puis 5 USD.
+   > Ne modifiez jamais `profiles.role` à la main pour un autre administrateur : le trigger `guard_profile_update` annule les mises à jour de rôle faites depuis l'API, et le compte owner est protégé contre toute rétrogradation.
 5. **Expiration quotidienne (optionnel)** : activez `pg_cron`, puis :
    ```sql
    select cron.schedule('expire-listings', '0 2 * * *', 'select public.expire_listings()');
@@ -48,7 +48,7 @@ Ce script unique :
 - active le quota à vie (2 publications gratuites par compte, en comptant les annonces déjà publiées gratuitement) ;
 - peut être ré-exécuté sans risque (idempotent) et ne contient aucun seed de démonstration.
 
-Après exécution, rechargez l'application : l'erreur `column "commune" does not exist` disparaît. Les anciennes colonnes (`profiles.university/city/preferred_location`, `properties.city/suburb/university`) restent en place, inutilisées, pour ne rien perdre de l'historique.
+Après exécution, exécutez ensuite **`supabase/migrations/008_owner_super_admin.sql`** (mécanisme owner), puis **`supabase/SETUP_OWNER_SUPER_ADMIN.sql`** pour accorder les privilèges de propriétaire principal. Rechargez l'application : l'erreur `column "commune" does not exist` disparaît. Les anciennes colonnes (`profiles.university/city/preferred_location`, `properties.city/suburb/university`) restent en place, inutilisées, pour ne rien perdre de l'historique.
 
 ### Numéros Mobile Money
 Voir `PAYMENT_SETUP.fr.md`. Tant que les variables `VITE_PAYMENT_*` ne sont pas renseignées, la page de paiement affiche la référence à mentionner et invite à contacter le support.
@@ -85,9 +85,9 @@ N'oubliez pas d'ajouter l'URL de production dans Supabase → Authentication →
 | Espace | URL | Rôle |
 |---|---|---|
 | Public | `/`, `/annonces`, `/annonce/:id`, `/proprietaires`, `/comment-ca-marche`, `/legal/...` | tous |
-| Espace propriétaire | `/proprietaire`, `/proprietaire/annonces` | `landlord` |
+| Espace propriétaire | `/proprietaire`, `/proprietaire/annonces` | `landlord` (+ compte `owner`) |
 | Espace locataire | `/locataire`, `/locataire/favoris`, `/locataire/debloques`, `/locataire/achats` | `tenant` |
-| Administration | `/admin` (`annonces`, `utilisateurs`, `paiements`, `signalements`, `parametres`) | `admin` |
+| Administration | `/admin` (`annonces`, `utilisateurs`, `paiements`, `signalements`, `parametres`) | `admin` (dont `owner`) |
 | Paiement | `/paiement/publication/:id`, `/paiement/unlock/:id`, `/paiement/retour` | `landlord` / `tenant` |
 
 ## 5. Parcours paiement Mobile Money

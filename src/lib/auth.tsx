@@ -6,6 +6,7 @@ import type { Profile } from './types'
 interface Ctx {
   session: Session | null
   profile: Profile | null
+  isOwner: boolean         // propriétaire principal (SUPER ADMIN / OWNER)
   loading: boolean
   favorites: Set<string>   // annonces enregistrées
   likedIds: Set<string>    // annonces aimées
@@ -23,15 +24,22 @@ export const homeFor = (role?: string) =>
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [isOwner, setIsOwner] = useState(false)
   const [favorites, setFavorites] = useState<Set<string>>(new Set())
   const [likedIds, setLiked] = useState<Set<string>>(new Set())
   const [loading, setLoading] = useState(true)
 
   const loadProfile = useCallback(async (uid: string | undefined) => {
-    if (!uid) { setProfile(null); setFavorites(new Set()); setLiked(new Set()); return }
+    if (!uid) { setProfile(null); setIsOwner(false); setFavorites(new Set()); setLiked(new Set()); return }
     const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
+    const [fav, lk, owner] = await Promise.all([
+      supabase.from('favorites').select('property_id'),
+      supabase.from('property_likes').select('property_id'),
+      // Le statut OWNER est décidé côté serveur (table app_owners), jamais par le profil.
+      supabase.rpc('is_owner'),
+    ])
     setProfile((data as Profile) ?? null)
-    const [fav, lk] = await Promise.all([supabase.from('favorites').select('property_id'), supabase.from('property_likes').select('property_id')])
+    setIsOwner(owner.data === true)
     setFavorites(new Set((fav.data ?? []).map((f: any) => f.property_id)))
     setLiked(new Set((lk.data ?? []).map((f: any) => f.property_id)))
   }, [])
@@ -65,11 +73,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthCtx.Provider value={{
-      session, profile, loading, favorites, likedIds,
+      session, profile, isOwner, loading, favorites, likedIds,
       toggleFavorite: (id) => toggle('favorites', favorites, setFavorites, id),
       toggleLike: (id) => toggle('property_likes', likedIds, setLiked, id),
       refreshProfile: () => loadProfile(session?.user.id),
-      signOut: async () => { await supabase.auth.signOut(); setProfile(null) },
+      signOut: async () => { await supabase.auth.signOut(); setProfile(null); setIsOwner(false) },
     }}>
       {children}
     </AuthCtx.Provider>

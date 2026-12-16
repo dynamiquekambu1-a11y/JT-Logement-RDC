@@ -66,7 +66,7 @@ export default function App() {
         <Route path="mot-de-passe-oublie" element={<ForgotPassword />} />
         <Route path="reinitialiser-mot-de-passe" element={<ResetPassword />} />
 
-        <Route element={<ProtectedRoute roles={['landlord']} />}>
+        <Route element={<ProtectedRoute roles={['landlord']} allowOwner />}>
           <Route element={<DashboardLayout items={landlordNav} title="Espace propriétaire" />}>
             <Route path="proprietaire" element={<LandlordDashboard />} />
             <Route path="proprietaire/annonces" element={<MyListings />} />

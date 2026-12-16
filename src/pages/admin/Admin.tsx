@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Banknote, Building2, Check, Download, Eye, KeyRound, Search, ShieldAlert, Users, X } from 'lucide-react'
+import { Banknote, Building2, Check, Download, Eye, KeyRound, Plus, Search, ShieldAlert, Users, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../lib/auth'
 import { useAsync } from '../../lib/useAsync'
 import { PROPERTY_SELECT, sortImages } from '../../lib/api'
 import { frError } from '../../lib/errors'
@@ -28,6 +29,7 @@ const ACTION_FR: Record<string, string> = {
 const TARGET_FR: Record<string, string> = { property: 'Annonce', user: 'Utilisateur', payment: 'Paiement', report: 'Signalement' }
 
 export function AdminDashboard() {
+  const { isOwner } = useAuth()
   const stats = useAsync(async () => { const { data, error } = await supabase.rpc('admin_stats'); if (error) throw error; return data as Stats })
   const pays = useAsync(async () => ((await supabase.from('payments').select('*, properties(title), profiles(full_name,email)').order('created_at', { ascending: false }).limit(6)).data ?? []) as Payment[])
   const latest = useAsync(async () => ((await supabase.from('properties').select(PROPERTY_SELECT).eq('status', 'active').order('published_at', { ascending: false }).limit(2)).data ?? []).map((p) => sortImages(p as Property)))
@@ -43,10 +45,14 @@ export function AdminDashboard() {
         <StatCard label="Coordonnées débloquées" value={s?.unlocks ?? 0} icon={<KeyRound size={17} />} tone="green" hint={`$${PRICES.unlock} chacune`} />
         <StatCard label="Utilisateurs" value={(s?.landlords ?? 0) + (s?.tenants ?? 0)} icon={<Users size={17} />} tone="pink" hint={`${s?.landlords ?? 0} propriétaires · ${s?.tenants ?? 0} locataires`} />
       </div>
-      {(s?.pending_review || s?.open_reports) ? (
+      {(s?.pending_review || s?.open_reports || isOwner) ? (
         <div className="flex flex-wrap gap-3 text-sm">
           {!!s?.pending_review && <Link to="/admin/annonces?status=pending" className="rounded-lg bg-amber-50 px-3 py-2 font-medium text-amber-800">{s.pending_review} annonce(s) en attente de validation →</Link>}
           {!!s?.open_reports && <Link to="/admin/signalements" className="rounded-lg bg-red-50 px-3 py-2 font-medium text-red-700">{s.open_reports} signalement(s) ouvert(s) →</Link>}
+          {isOwner && <>
+            <Link to="/proprietaire/annonces/nouvelle" className="btn-primary !py-2"><Plus size={16} />Publier une annonce (gratuit, illimité)</Link>
+            <Link to="/proprietaire/annonces" className="btn-outline !py-2">Mes annonces</Link>
+          </>}
         </div>) : null}
       <div className="grid gap-5 xl:grid-cols-[1.4fr_1fr]">
         <div className="card p-4"><h2 className="font-semibold">Revenus</h2><p className="mb-3 text-xs text-ink-soft">6 derniers mois · USD</p>
@@ -96,6 +102,7 @@ export function ManageUsers() {
 }
 
 export function ManageProperties() {
+  const { isOwner } = useAuth()
   const [status, setStatus] = useState(new URLSearchParams(window.location.search).get('status') ?? '')
   const [view, setView] = useState<{ p: Property; priv: PrivateInfo | null } | null>(null)
   const [err, setErr] = useState<string | null>(null)
@@ -121,7 +128,7 @@ export function ManageProperties() {
           <tbody>{data.map((p) => (
             <tr key={p.id} className="border-t border-ink-line"><td className="p-3"><div className="flex items-center gap-3"><PropertyImage src={p.property_images?.[0]?.url} alt="" className="h-10 w-14 rounded" /><div><p className="font-medium">{p.title}</p><p className="text-xs text-ink-soft">{p.quartier ? `${p.quartier}, ` : ''}{p.commune}, Kinshasa{p.is_demo ? ' · démo' : ''}</p></div></div></td>
               <td className="p-3 text-ink-soft">{p.owner?.full_name ?? '—'}</td><td className="p-3 font-semibold">{usd(p.monthly_rent)}</td><td className="p-3"><StatusPill status={p.status} /></td>
-              <td className="space-x-1 whitespace-nowrap p-3 text-right"><button className="btn-outline !px-2.5 !py-1 !text-xs" onClick={() => open(p)}>Examiner</button>
+              <td className="space-x-1 whitespace-nowrap p-3 text-right">{isOwner && <Link to={`/proprietaire/annonces/${p.id}/modifier`} className="btn-outline !px-2.5 !py-1 !text-xs">Modifier</Link>}<button className="btn-outline !px-2.5 !py-1 !text-xs" onClick={() => open(p)}>Examiner</button>
                 {p.status === 'pending' && <button className="btn-primary !px-2.5 !py-1 !text-xs" onClick={() => setSt(p, 'active')}>Approuver</button>}
                 {p.status === 'active' && <button className="btn-outline !px-2.5 !py-1 !text-xs" onClick={() => setSt(p, 'suspended')}>Suspendre</button>}
                 {p.status === 'suspended' && <button className="btn-outline !px-2.5 !py-1 !text-xs" onClick={() => setSt(p, 'active')}>Rétablir</button>}

@@ -14,7 +14,7 @@ export function Avatar({ name }: { name: string }) {
 }
 
 export function Navbar() {
-  const { profile, signOut } = useAuth()
+  const { profile, isOwner, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const nav = useNavigate()
   const links: [string, string][] = [['/', 'Accueil'], ['/annonces', 'Annonces'], ['/proprietaires', 'Propriétaires'], ['/comment-ca-marche', 'Guide']]
@@ -29,6 +29,7 @@ export function Navbar() {
           {profile ? (
             <>
               <NotificationBell />
+              {isOwner && <Link to="/proprietaire/annonces/nouvelle" className="btn-primary !py-2"><PlusCircle size={15} />Publier</Link>}
               <Link to={homeFor(profile.role)} className="btn-outline !py-2"><LayoutDashboard size={15} />Tableau de bord</Link>
               <button onClick={async () => { await signOut(); nav('/') }} className="btn-ghost !p-2" aria-label="Se déconnecter"><LogOut size={17} /></button>
             </>
@@ -79,8 +80,8 @@ export function Footer() {
 }
 
 export function MobileNav() {
-  const { profile } = useAuth()
-  const post = profile?.role === 'landlord' ? '/proprietaire/annonces/nouvelle' : profile ? '/proprietaires' : '/inscription?role=landlord'
+  const { profile, isOwner } = useAuth()
+  const post = profile?.role === 'landlord' || isOwner ? '/proprietaire/annonces/nouvelle' : profile ? '/proprietaires' : '/inscription?role=landlord'
   // Chaque rôle garde un espace qui lui est accessible (pas de redirection forcée par ProtectedRoute).
   const saved = profile?.role === 'tenant'
     ? { to: '/locataire/favoris', label: 'Enregistrés' }
@@ -116,7 +117,7 @@ export function PublicLayout() {
 export interface NavItem { to: string; label: string; icon: React.ReactNode; end?: boolean }
 
 export function DashboardLayout({ items, title }: { items: NavItem[]; title: string }) {
-  const { profile, signOut } = useAuth()
+  const { profile, isOwner, signOut } = useAuth()
   const [open, setOpen] = useState(false)
   const nav = useNavigate()
   const side = (
@@ -149,7 +150,7 @@ export function DashboardLayout({ items, title }: { items: NavItem[]; title: str
           </div>
           <div className="flex items-center gap-3">
             <NotificationBell />
-            <div className="flex items-center gap-2"><Avatar name={profile?.full_name ?? ''} /><div className="hidden text-left sm:block"><p className="text-[13px] font-semibold leading-tight">{profile?.full_name}</p><p className="text-[11px] text-ink-soft">{profile?.role === 'admin' ? 'Administrateur' : profile?.role === 'landlord' ? 'Propriétaire' : 'Locataire'}</p></div></div>
+            <div className="flex items-center gap-2"><Avatar name={profile?.full_name ?? ''} /><div className="hidden text-left sm:block"><p className="text-[13px] font-semibold leading-tight">{profile?.full_name}</p><p className="text-[11px] text-ink-soft">{isOwner ? 'Propriétaire principal' : profile?.role === 'admin' ? 'Administrateur' : profile?.role === 'landlord' ? 'Propriétaire' : 'Locataire'}</p></div></div>
           </div>
         </header>
         <main className="p-4 sm:p-6"><Outlet /></main>
