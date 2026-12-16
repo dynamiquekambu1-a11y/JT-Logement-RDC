@@ -1,16 +1,15 @@
-# Public pages (home, browse, listings, legal) are open to all crawlers.
-# Private areas are excluded from crawling. NOTE: robots.txt is only a request to bots;
-# these pages are protected by login/roles and also carry a noindex tag.
+# JT-Logement-RDC — Les pages publiques (accueil, annonces, annonce, legal) sont ouvertes à tous les robots.
+# Les espaces privés sont exclus de l'exploration. Note : robots.txt n'est qu'une demande ;
+# ces pages sont protégées par connexion/rôle et portent aussi une balise noindex.
 User-agent: *
 Allow: /
-Disallow: /landlord
-Disallow: /student
+Disallow: /proprietaire
+Disallow: /locataire
 Disallow: /admin
-Disallow: /checkout
-Disallow: /payment
-Disallow: /login
-Disallow: /register
-Disallow: /forgot-password
-Disallow: /reset-password
+Disallow: /paiement
+Disallow: /connexion
+Disallow: /inscription
+Disallow: /mot-de-passe-oublie
+Disallow: /reinitialiser-mot-de-passe
 
-Sitemap: https://jt-property-rentals.vercel.app/sitemap.xml
+Sitemap: https://jt-logement-rdc.vercel.app/sitemap.xml

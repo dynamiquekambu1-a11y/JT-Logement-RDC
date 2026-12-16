@@ -1,14 +1,32 @@
-// City -> province (South Africa's 9 provinces). Used for SEO titles/descriptions only; no database change.
-export const PROVINCES = ['Gauteng', 'Western Cape', 'KwaZulu-Natal', 'Eastern Cape', 'Free State', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape'] as const
-export const CITY_PROVINCE: Record<string, (typeof PROVINCES)[number]> = {
-  johannesburg: 'Gauteng', pretoria: 'Gauteng', soweto: 'Gauteng', sandton: 'Gauteng', midrand: 'Gauteng',
-  'cape town': 'Western Cape', stellenbosch: 'Western Cape', bellville: 'Western Cape',
-  durban: 'KwaZulu-Natal', pietermaritzburg: 'KwaZulu-Natal',
-  gqeberha: 'Eastern Cape', 'port elizabeth': 'Eastern Cape', makhanda: 'Eastern Cape', grahamstown: 'Eastern Cape', 'east london': 'Eastern Cape', mthatha: 'Eastern Cape',
-  bloemfontein: 'Free State', 'qwaqwa': 'Free State',
-  polokwane: 'Limpopo', sovenga: 'Limpopo',
-  mbombela: 'Mpumalanga', nelspruit: 'Mpumalanga',
-  potchefstroom: 'North West', mahikeng: 'North West', mafikeng: 'North West', 'vanderbijlpark': 'Gauteng',
-  kimberley: 'Northern Cape', upington: 'Northern Cape',
+import { COMMUNES, DISTRICT_OF, PROVINCE, type DistrictName } from './config'
+
+// Province : Kinshasa (RDC). Les annonces sont situées dans l'une des 24 communes de Kinshasa.
+export const PROVINCES = [PROVINCE] as const
+
+export const provinceOf = (_place?: string | null) => PROVINCE
+
+const lookup = new Map(COMMUNES.map((c) => [c.toLowerCase(), c]))
+
+/** Retrouve le nom officiel d'une commune (insensible à la casse et aux accents approximatifs). */
+export const communeOf = (value?: string | null): string | undefined => {
+  if (!value) return undefined
+  const v = value.trim().toLowerCase().replace(/[’']/g, "'")
+  if (lookup.has(v)) return lookup.get(v)
+  const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const hit = COMMUNES.find((c) => norm(c) === norm(v))
+  return hit
 }
-export const provinceOf = (city?: string | null) => (city ? CITY_PROVINCE[city.trim().toLowerCase()] : undefined)
+
+export const districtOf = (commune?: string | null): DistrictName | undefined => {
+  const c = communeOf(commune)
+  return c ? DISTRICT_OF[c] : undefined
+}
+
+/** Groupes { district -> communes } pour les listes déroulantes. */
+export const COMMUNE_GROUPS = Object.entries(
+  COMMUNES.reduce<Record<string, string[]>>((acc, c) => {
+    const d = DISTRICT_OF[c]
+    ;(acc[d] ||= []).push(c)
+    return acc
+  }, {}),
+) as [DistrictName, string[]][]

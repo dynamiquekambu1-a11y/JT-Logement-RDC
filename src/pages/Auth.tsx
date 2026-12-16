@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Building2, GraduationCap } from 'lucide-react'
+import { Building2, KeyRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { homeFor, useAuth } from '../lib/auth'
-import { CITIES, UNIVERSITIES } from '../lib/config'
+import { COMMUNES, PRICES } from '../lib/config'
 import { ErrorBox, Field, Logo, PasswordInput, Spinner } from '../components/ui'
 import type { Role } from '../lib/types'
 
@@ -34,19 +34,19 @@ export function Login() {
     e.preventDefault(); setBusy(true); setErr(null)
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     setBusy(false)
-    if (error) setErr(error.message === 'Invalid login credentials' ? 'Incorrect email or password.' : error.message)
+    if (error) setErr(error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : error.message)
     else setDone(true)
   }
   return (
-    <Shell title="Welcome back" subtitle="Sign in to your landlord, student or admin account.">
+    <Shell title="Bon retour !" subtitle="Connectez-vous à votre compte propriétaire, locataire ou administrateur.">
       <form onSubmit={submit} className="space-y-4">
         <ErrorBox message={err} />
-        <Field label="Email"><input type="email" required autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-        <Field label="Password"><PasswordInput required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
-        <div className="text-right"><Link to="/forgot-password" className="text-sm font-medium text-brand">Forgot password?</Link></div>
-        <button className="btn-primary w-full" disabled={busy}>{busy ? <Spinner /> : 'Login'}</button>
+        <Field label="E-mail"><input type="email" required autoComplete="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label="Mot de passe"><PasswordInput required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+        <div className="text-right"><Link to="/mot-de-passe-oublie" className="text-sm font-medium text-brand">Mot de passe oublié ?</Link></div>
+        <button className="btn-primary w-full" disabled={busy}>{busy ? <Spinner /> : 'Se connecter'}</button>
       </form>
-      <p className="mt-5 text-center text-sm text-ink-soft">New here? <Link to="/register" className="font-medium text-brand">Create an account</Link></p>
+      <p className="mt-5 text-center text-sm text-ink-soft">Nouveau ici ? <Link to="/inscription" className="font-medium text-brand">Créer un compte</Link></p>
     </Shell>
   )
 }
@@ -54,8 +54,8 @@ export function Login() {
 export function Register() {
   const [params] = useSearchParams()
   const nav = useNavigate()
-  const [role, setRole] = useState<Role>(params.get('role') === 'landlord' ? 'landlord' : 'student')
-  const [f, setF] = useState({ full_name: '', email: '', phone: '', whatsapp: '', password: '', university: '', city: '', preferred_location: '' })
+  const [role, setRole] = useState<Role>(params.get('role') === 'landlord' ? 'landlord' : 'tenant')
+  const [f, setF] = useState({ full_name: '', email: '', phone: '', whatsapp: '', password: '', commune: '', preferred_area: '' })
   const [terms, setTerms] = useState(false)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -64,52 +64,54 @@ export function Register() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null)
-    if (f.password.length < 8) return setErr('Password must be at least 8 characters.')
-    if (!terms) return setErr('Please accept the Terms and Privacy Policy.')
+    if (f.password.length < 8) return setErr('Le mot de passe doit contenir au moins 8 caractères.')
+    if (!terms) return setErr('Veuillez accepter les Conditions et la Politique de confidentialité.')
     setBusy(true)
     const { password, email, ...meta } = f
     const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { ...meta, role }, emailRedirectTo: window.location.origin } })
     if (error) { setBusy(false); return setErr(error.message) }
     let session = data.session
     if (!session) {
-      // accounts are active immediately: sign in right away if the project did not return a session
+      // les comptes sont actifs immédiatement : on se connecte tout de suite si le projet n'a pas renvoyé de session
       const r = await supabase.auth.signInWithPassword({ email, password })
       session = r.data.session
     }
     setBusy(false)
-    if (session) nav(role === 'landlord' ? '/landlord' : '/student', { replace: true })
+    if (session) nav(role === 'landlord' ? '/proprietaire' : '/locataire', { replace: true })
     else setCheckEmail(true)
   }
 
-  if (checkEmail) return <Shell title="Check your email" subtitle="We sent you a confirmation link."><p className="text-sm text-ink-soft">Open the link in the email to activate your account, then <Link to="/login" className="font-medium text-brand">log in</Link>.</p></Shell>
+  if (checkEmail) return <Shell title="Vérifiez votre e-mail" subtitle="Nous vous avons envoyé un lien de confirmation."><p className="text-sm text-ink-soft">Ouvrez le lien dans l'e-mail pour activer votre compte, puis <Link to="/connexion" className="font-medium text-brand">connectez-vous</Link>.</p></Shell>
   return (
-    <Shell title="Create your account" subtitle="Choose how you will use JT Property Rentals.">
+    <Shell title="Créer votre compte" subtitle="Choisissez comment vous allez utiliser JT-Logement-RDC.">
       <div className="mb-5 grid grid-cols-2 gap-2">
-        {([['student', GraduationCap, 'Student'], ['landlord', Building2, 'Landlord']] as const).map(([k, Icon, l]) => (
+        {([['tenant', KeyRound, 'Locataire'], ['landlord', Building2, 'Propriétaire']] as const).map(([k, Icon, l]) => (
           <button type="button" key={k} onClick={() => setRole(k)} className={`flex items-center justify-center gap-2 rounded-lg border py-3 text-sm font-semibold ${role === k ? 'border-brand bg-brand-50 text-brand' : 'border-ink-line text-slate-600'}`}><Icon size={17} />{l}</button>
         ))}
       </div>
       <form onSubmit={submit} className="space-y-4">
         <ErrorBox message={err} />
-        <Field label="Full name"><input required className="input" value={f.full_name} onChange={set('full_name')} /></Field>
-        <Field label="Email"><input type="email" required className="input" value={f.email} onChange={set('email')} /></Field>
-        <Field label="Phone number"><input type="tel" required className="input" placeholder="e.g. 082 123 4567" value={f.phone} onChange={set('phone')} /></Field>
+        <Field label="Nom complet"><input required className="input" value={f.full_name} onChange={set('full_name')} /></Field>
+        <Field label="E-mail"><input type="email" required className="input" value={f.email} onChange={set('email')} /></Field>
+        <Field label="Numéro de téléphone"><input type="tel" required className="input" placeholder="ex. +243 81 234 5678" value={f.phone} onChange={set('phone')} /></Field>
         {role === 'landlord' ? (
-          <Field label="WhatsApp number" hint="Shown to students only after they pay R50."><input type="tel" required className="input" value={f.whatsapp} onChange={set('whatsapp')} /></Field>
+          <Field label="Numéro WhatsApp" hint={`Affiché aux locataires uniquement après leur paiement de $${PRICES.unlock}.`}><input type="tel" required className="input" placeholder="ex. +243 81 234 5678" value={f.whatsapp} onChange={set('whatsapp')} /></Field>
         ) : (
           <>
-            <Field label="University (optional)"><select className="input" value={f.university} onChange={set('university')}><option value="">Select…</option>{UNIVERSITIES.map((u) => <option key={u}>{u}</option>)}</select></Field>
-            <div className="grid grid-cols-2 gap-3">
-              <Field label="City"><input required list="cities" className="input" value={f.city} onChange={set('city')} /><datalist id="cities">{CITIES.map((c) => <option key={c} value={c} />)}</datalist></Field>
-              <Field label="Preferred location"><input className="input" placeholder="Suburb" value={f.preferred_location} onChange={set('preferred_location')} /></Field>
-            </div>
+            <Field label="Commune où vous cherchez (Kinshasa)">
+              <select required className="input" value={f.commune} onChange={set('commune')}>
+                <option value="">Choisir une commune…</option>
+                {COMMUNES.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="Quartier ou zone recherchée (facultatif)"><input className="input" placeholder="ex. Matonge, Golf, UPN…" value={f.preferred_area} onChange={set('preferred_area')} /></Field>
           </>
         )}
-        <Field label="Password" hint="At least 8 characters."><PasswordInput required minLength={8} autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
-        <label className="flex items-start gap-2 text-sm text-ink-soft"><input type="checkbox" className="mt-0.5" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span>I accept the <Link to="/legal/terms" className="text-brand" target="_blank">Terms</Link> and <Link to="/legal/privacy" className="text-brand" target="_blank">Privacy Policy</Link>.</span></label>
-        <button className="btn-primary w-full" disabled={busy}>{busy ? <Spinner /> : 'Register'}</button>
+        <Field label="Mot de passe" hint="Au moins 8 caractères."><PasswordInput required minLength={8} autoComplete="new-password" value={f.password} onChange={set('password')} /></Field>
+        <label className="flex items-start gap-2 text-sm text-ink-soft"><input type="checkbox" className="mt-0.5" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span>J'accepte les <Link to="/legal/conditions" className="text-brand" target="_blank">Conditions générales</Link> et la <Link to="/legal/confidentialite" className="text-brand" target="_blank">Politique de confidentialité</Link>.</span></label>
+        <button className="btn-primary w-full" disabled={busy}>{busy ? <Spinner /> : 'S\'inscrire'}</button>
       </form>
-      <p className="mt-5 text-center text-sm text-ink-soft">Already registered? <Link to="/login" className="font-medium text-brand">Login</Link></p>
+      <p className="mt-5 text-center text-sm text-ink-soft">Déjà inscrit ? <Link to="/connexion" className="font-medium text-brand">Se connecter</Link></p>
     </Shell>
   )
 }
@@ -120,17 +122,17 @@ export function ForgotPassword() {
   const [err, setErr] = useState<string | null>(null)
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setErr(null)
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` })
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reinitialiser-mot-de-passe` })
     if (error) setErr(error.message); else setSent(true)
   }
   return (
-    <Shell title="Forgot password" subtitle="We will email you a reset link.">
-      {sent ? <p className="text-sm text-ink-soft">If an account exists for {email}, a reset link is on its way.</p> : (
+    <Shell title="Mot de passe oublié" subtitle="Nous vous enverrons un lien de réinitialisation par e-mail.">
+      {sent ? <p className="text-sm text-ink-soft">Si un compte existe pour {email}, un lien de réinitialisation est en route.</p> : (
         <form onSubmit={submit} className="space-y-4"><ErrorBox message={err} />
-          <Field label="Email"><input type="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-          <button className="btn-primary w-full">Send reset link</button></form>
+          <Field label="E-mail"><input type="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+          <button className="btn-primary w-full">Envoyer le lien</button></form>
       )}
-      <p className="mt-5 text-center text-sm"><Link to="/login" className="font-medium text-brand">Back to login</Link></p>
+      <p className="mt-5 text-center text-sm"><Link to="/connexion" className="font-medium text-brand">Retour à la connexion</Link></p>
     </Shell>
   )
 }
@@ -141,15 +143,15 @@ export function ResetPassword() {
   const [err, setErr] = useState<string | null>(null)
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (pw.length < 8) return setErr('Password must be at least 8 characters.')
+    if (pw.length < 8) return setErr('Le mot de passe doit contenir au moins 8 caractères.')
     const { error } = await supabase.auth.updateUser({ password: pw })
-    if (error) setErr(error.message); else nav('/login', { replace: true })
+    if (error) setErr(error.message); else nav('/connexion', { replace: true })
   }
   return (
-    <Shell title="Choose a new password" subtitle="Open this page from the link in your email.">
+    <Shell title="Choisissez un nouveau mot de passe" subtitle="Ouvrez cette page depuis le lien reçu par e-mail.">
       <form onSubmit={submit} className="space-y-4"><ErrorBox message={err} />
-        <Field label="New password"><PasswordInput required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
-        <button className="btn-primary w-full">Update password</button></form>
+        <Field label="Nouveau mot de passe"><PasswordInput required minLength={8} autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+        <button className="btn-primary w-full">Mettre à jour le mot de passe</button></form>
     </Shell>
   )
 }

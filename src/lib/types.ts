@@ -1,4 +1,4 @@
-export type Role = 'landlord' | 'student' | 'admin'
+export type Role = 'landlord' | 'tenant' | 'admin'
 export type ListingStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'active' | 'expired' | 'suspended'
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded'
 
@@ -9,9 +9,8 @@ export interface Profile {
   email: string | null
   phone: string | null
   whatsapp: string | null
-  university: string | null
-  city: string | null
-  preferred_location: string | null
+  commune: string | null
+  preferred_area: string | null
   status: 'active' | 'suspended' | 'pending_verification'
   verified: boolean
   created_at: string
@@ -25,9 +24,11 @@ export interface Property {
   title: string
   property_type: string
   monthly_rent: number
-  city: string
-  suburb: string
-  university: string | null
+  currency?: string
+  province?: string
+  commune: string
+  quartier: string
+  landmark: string | null
   bedrooms: number
   bathrooms: number
   furnished: boolean
@@ -56,8 +57,11 @@ export interface Payment {
   type: 'publication' | 'unlock'
   property_id: string | null
   amount: number
+  currency?: string
   status: PaymentStatus
+  provider?: string
   provider_ref: string | null
+  payer_phone?: string | null
   created_at: string
   paid_at: string | null
   properties?: { title: string } | null

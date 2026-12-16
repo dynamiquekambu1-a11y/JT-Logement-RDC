@@ -18,7 +18,7 @@ function setCanonical(href: string | null) {
 }
 const abs = (u: string) => (/^https?:\/\//.test(u) ? u : SITE_URL + (u.startsWith('/') ? u : '/' + u))
 
-/** Per-page title, description, canonical and Open Graph tags. `noindex` for private / non-existent pages. */
+/** Titre, description, canonique et Open Graph par page. `noindex` pour les pages privées / inexistantes. */
 export default function Seo({ title, description, path, image, noindex = false, type = 'website' }: {
   title: string; description: string; path?: string; image?: string; noindex?: boolean; type?: 'website' | 'article'
 }) {
@@ -36,18 +36,18 @@ export default function Seo({ title, description, path, image, noindex = false, 
     setMeta('property', 'og:url', canonical)
     setMeta('property', 'og:site_name', SITE_NAME)
     setMeta('property', 'og:image', abs(image || DEFAULT_IMAGE))
-    setMeta('property', 'og:locale', 'en_ZA')
+    setMeta('property', 'og:locale', 'fr_CD')
     setMeta('name', 'twitter:card', 'summary_large_image')
   }, [title, description, path, pathname, image, noindex, type])
   return null
 }
 
-const PRIVATE = ['/landlord', '/student', '/admin', '/checkout', '/payment', '/login', '/register', '/forgot-password', '/reset-password']
+const PRIVATE = ['/proprietaire', '/locataire', '/admin', '/paiement', '/connexion', '/inscription', '/mot-de-passe-oublie', '/reinitialiser-mot-de-passe']
 export const isPrivatePath = (p: string) => PRIVATE.some((x) => p === x || p.startsWith(x + '/'))
 
-/** Mounted once in App: every private area is noindex, whichever page renders. */
+/** Monté une fois dans App : chaque espace privé est en noindex, quelle que soit la page. */
 export function PrivateSeo() {
   const { pathname } = useLocation()
   if (!isPrivatePath(pathname)) return null
-  return <Seo noindex title="Account" description="Private area of JT Property Rentals." />
+  return <Seo noindex title="Mon compte" description="Espace privé de JT-Logement-RDC." />
 }

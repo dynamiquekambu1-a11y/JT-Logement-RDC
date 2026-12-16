@@ -1,26 +1,123 @@
--- Demo listings so the marketplace is not empty. Demo listings cannot be purchased (blocked server-side).
--- Delete them before launch:  delete from public.properties where is_demo;
+-- =============================================================================
+-- JT-Logement-RDC — 003_seed_demo.sql
+-- 8 annonces de démonstration réalistes à Kinshasa (is_demo = true).
+-- Elles ne sont pas achetables : start_manual_payment refuse les annonces de
+-- démonstration. Pour les retirer avant le lancement :
+--   delete from public.properties where is_demo;
+-- =============================================================================
+
+-- Idempotent : on repart d'un seed propre.
+delete from public.properties where is_demo = true;
+
+-- Le trigger guard_property_insert force normalement status = 'draft' et
+-- remet les compteurs à zéro : on le contourne pour ce contenu de démo.
+select set_config('app.bypass_guard', '1', false);
+
 with p as (
-  insert into public.properties (title, property_type, monthly_rent, city, suburb, university, bedrooms, bathrooms, furnished, available_from, description, status, is_demo, published_at, expires_at, likes, views)
+  insert into public.properties (
+    title, property_type, monthly_rent, commune, quartier, landmark,
+    bedrooms, bathrooms, furnished, available_from, description,
+    status, is_demo, author_name, published_at, expires_at,
+    likes, views, shares
+  )
   values
-  ('Furnished Student Room','Single room',3000,'Durban','Berea','UKZN',1,1,true,current_date,'Bright furnished room close to campus transport, with Wi-Fi, a desk and shared kitchen.','active',true,now()-interval '1 day',now()+interval '10 years',24,180),
-  ('Modern 2-Bedroom Apartment','Apartment',7800,'Cape Town','Observatory','University of Cape Town',2,1,true,current_date,'Secure apartment a short walk from UCT shuttle routes. Prepaid electricity.','active',true,now()-interval '2 days',now()+interval '10 years',31,240),
-  ('Shared Room near Campus','Shared room',2200,'Pretoria','Hatfield','University of Pretoria',1,1,false,current_date,'Affordable shared room in a student house with a garden and braai area.','active',true,now()-interval '3 days',now()+interval '10 years',12,96),
-  ('Garden Cottage Bachelor','Bachelor room',3600,'Pietermaritzburg','Scottsville','UKZN',1,1,true,current_date,'Private bachelor cottage with its own entrance and fibre internet.','active',true,now()-interval '4 days',now()+interval '10 years',18,130),
-  ('Student Residence Single','Student residence',4200,'Johannesburg','Braamfontein','University of the Witwatersrand',1,1,true,current_date,'Residence-style room with 24h security and study lounge.','active',true,now()-interval '5 days',now()+interval '10 years',40,320),
-  ('Family-Style Student House','House',12500,'Stellenbosch','Die Boord','Stellenbosch University',4,2,false,current_date,'Spacious four-bedroom house ideal for a group of students. Fenced yard.','active',true,now()-interval '6 days',now()+interval '10 years',22,210),
-  ('Sunny 1-Bedroom Flat','Apartment',5400,'Gqeberha','Summerstrand','Nelson Mandela University',1,1,true,current_date,'Sea-breeze flat five minutes from the Summerstrand campus.','active',true,now()-interval '7 days',now()+interval '10 years',15,150),
-  ('Quiet Single Room','Single room',2800,'Bloemfontein','Universitas','University of the Free State',1,1,false,current_date,'Quiet room in a family home. Meals can be arranged.','active',true,now()-interval '8 days',now()+interval '10 years',9,70)
+  (
+    'Studio meublé au cœur de la Gombe', 'Studio', 450.00, 'Gombe', 'Golf',
+    'Boulevard du 30 Juin', 1, 1, true, current_date,
+    'Studio entièrement meublé avec cuisine équipée et climatisation. Immeuble sécurisé avec gardien 24h/24, à deux pas des banques et des restaurants du boulevard. Eau et électricité incluses dans les charges.',
+    'active', true, 'JT-Logement-RDC', now() - interval '3 hours', now() + interval '10 years',
+    48, 512, 12
+  ),
+  (
+    'Appartement 2 chambres à Ngaliema', 'Appartement', 600.00, 'Ngaliema', 'Ma Campagne',
+    'Marché de Ma Campagne', 2, 1, false, current_date,
+    'Bel appartement de deux chambres avec salon spacieux et balcon. Quartier calme et résidentiel, proche des écoles et du marché. Parking privé pour une voiture.',
+    'active', true, 'JT-Logement-RDC', now() - interval '1 day', now() + interval '10 years',
+    35, 402, 8
+  ),
+  (
+    'Chambre simple près de l''UNIKIN', 'Chambre simple', 50.00, 'Lemba', 'Super Lemba',
+    'Université de Kinshasa (UNIKIN)', 1, 1, false, current_date,
+    'Chambre simple dans une parcelle familiale, idéale pour un étudiant. Douche et toilettes partagées, eau courante disponible. À dix minutes à pied du campus de l''UNIKIN.',
+    'active', true, 'JT-Logement-RDC', now() - interval '2 days', now() + interval '10 years',
+    22, 268, 5
+  ),
+  (
+    'Chambre partagée à Masina', 'Chambre partagée', 60.00, 'Masina', 'Sans-Fil',
+    'Marché de la Liberté', 1, 1, false, current_date,
+    'Chambre partagée pour deux personnes, loyer par personne. Cour commune avec espace pour étendre le linge. Accès facile au marché de la Liberté et aux bus du boulevard Lumumba.',
+    'active', true, 'JT-Logement-RDC', now() - interval '3 days', now() + interval '10 years',
+    14, 187, 3
+  ),
+  (
+    'Maison 3 chambres à Limete', 'Maison', 250.00, 'Limete', 'Industriel',
+    'Boulevard Lumumba', 3, 2, false, current_date,
+    'Maison individuelle avec trois chambres, salon, cuisine et deux salles d''eau. Grande parcelle clôturée avec place de parking. Convient à une famille, quartier desservi par les bus.',
+    'active', true, 'JT-Logement-RDC', now() - interval '4 days', now() + interval '10 years',
+    41, 620, 15
+  ),
+  (
+    'Studio moderne à Kintambo', 'Studio', 120.00, 'Kintambo', 'Jamaïque',
+    'Marché de Kintambo', 1, 1, true, current_date,
+    'Studio meublé récemment rénové avec kitchenette et salle d''eau privée. Compteur prépayé, quartier animé et bien desservi. Idéal pour un jeune professionnel.',
+    'active', true, 'JT-Logement-RDC', now() - interval '6 days', now() + interval '10 years',
+    19, 233, 4
+  ),
+  (
+    'Résidence meublée à Bandalungwa', 'Résidence', 180.00, 'Bandalungwa', 'Bandal',
+    'Marché de Bandalungwa', 1, 1, true, current_date,
+    'Chambre en résidence meublée avec sécurité et ménage des parties communes. Eau et internet inclus. À quelques minutes du stade Tata Raphaël et du centre-ville.',
+    'active', true, 'JT-Logement-RDC', now() - interval '8 days', now() + interval '10 years',
+    27, 341, 6
+  ),
+  (
+    'Appartement 1 chambre à Matete', 'Appartement', 90.00, 'Matete', 'Tomba',
+    'Marché de Matete', 1, 1, false, current_date,
+    'Appartement d''une chambre avec salon et cuisine séparée. Parcelle calme avec cour, proche du marché de Matete. Eau disponible tous les jours, électricité prépayée.',
+    'active', true, 'JT-Logement-RDC', now() - interval '9 days', now() + interval '10 years',
+    11, 154, 2
+  )
   returning id, title
 )
 insert into public.property_images (property_id, url, position)
-select p.id, v.url, 0 from p join (values
-  ('Furnished Student Room','https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=900&q=70'),
-  ('Modern 2-Bedroom Apartment','https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=900&q=70'),
-  ('Shared Room near Campus','https://images.unsplash.com/photo-1505691938895-1758d7feb511?auto=format&fit=crop&w=900&q=70'),
-  ('Garden Cottage Bachelor','https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=900&q=70'),
-  ('Student Residence Single','https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=900&q=70'),
-  ('Family-Style Student House','https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=900&q=70'),
-  ('Sunny 1-Bedroom Flat','https://images.unsplash.com/photo-1484154218962-a197022b5858?auto=format&fit=crop&w=900&q=70'),
-  ('Quiet Single Room','https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=70')
-) as v(title, url) on v.title = p.title;
+select p.id, v.url, v.pos
+from p
+join (values
+  ('Studio meublé au cœur de la Gombe', '/photos/house.jpg', 0),
+  ('Studio meublé au cœur de la Gombe', '/photos/lounge.jpg', 1),
+  ('Studio meublé au cœur de la Gombe', '/photos/kitchen.jpg', 2),
+  ('Studio meublé au cœur de la Gombe', '/photos/shower.jpg', 3),
+
+  ('Appartement 2 chambres à Ngaliema', '/photos/lounge.jpg', 0),
+  ('Appartement 2 chambres à Ngaliema', '/photos/kitchen.jpg', 1),
+  ('Appartement 2 chambres à Ngaliema', '/photos/shower.jpg', 2),
+  ('Appartement 2 chambres à Ngaliema', '/photos/garden.jpg', 3),
+
+  ('Chambre simple près de l''UNIKIN', '/photos/house.jpg', 0),
+  ('Chambre simple près de l''UNIKIN', '/photos/toilet.jpg', 1),
+  ('Chambre simple près de l''UNIKIN', '/photos/shower.jpg', 2),
+
+  ('Chambre partagée à Masina', '/photos/garden.jpg', 0),
+  ('Chambre partagée à Masina', '/photos/house.jpg', 1),
+  ('Chambre partagée à Masina', '/photos/toilet.jpg', 2),
+
+  ('Maison 3 chambres à Limete', '/photos/house.jpg', 0),
+  ('Maison 3 chambres à Limete', '/photos/lounge.jpg', 1),
+  ('Maison 3 chambres à Limete', '/photos/kitchen.jpg', 2),
+  ('Maison 3 chambres à Limete', '/photos/garden.jpg', 3),
+
+  ('Studio moderne à Kintambo', '/photos/fridge.jpg', 0),
+  ('Studio moderne à Kintambo', '/photos/lounge.jpg', 1),
+  ('Studio moderne à Kintambo', '/photos/shower.jpg', 2),
+
+  ('Résidence meublée à Bandalungwa', '/photos/lounge.jpg', 0),
+  ('Résidence meublée à Bandalungwa', '/photos/kitchen.jpg', 1),
+  ('Résidence meublée à Bandalungwa', '/photos/shower.jpg', 2),
+  ('Résidence meublée à Bandalungwa', '/photos/toilet.jpg', 3),
+
+  ('Appartement 1 chambre à Matete', '/photos/house.jpg', 0),
+  ('Appartement 1 chambre à Matete', '/photos/kitchen.jpg', 1),
+  ('Appartement 1 chambre à Matete', '/photos/lounge.jpg', 2)
+) as v(title, url, pos) on v.title = p.title;
+
+select set_config('app.bypass_guard', '0', false);

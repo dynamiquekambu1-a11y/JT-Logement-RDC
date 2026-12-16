@@ -4,33 +4,33 @@ import { CheckCircle2 } from 'lucide-react'
 import { PRICES, SUPPORT_EMAIL } from '../lib/config'
 
 const LEGAL: Record<string, { title: string; body: string[] }> = {
-  terms: { title: 'Terms & Conditions', body: [
-    'JT Property Rentals is an online marketplace that connects landlords and students. We do not own, manage or rent out any property, we do not collect monthly rent and we are not a party to any lease.',
-    `Landlords pay R${PRICES.publication} to publish a listing for ${PRICES.listingDays} days, subject to administrator approval. Students pay R${PRICES.unlock} once per property to unlock the landlord's contact details. The unlock fee is a connection fee and does not guarantee that a property will be available or rented.`,
-    'Landlords must provide accurate information and have the right to let the property. Listings that are fraudulent, misleading or unsafe may be removed and the related access suspended.',
-    'This is template text and must be reviewed by a legal professional before launch.',
+  conditions: { title: 'Conditions générales d\'utilisation', body: [
+    'JT-Logement-RDC est une plateforme en ligne qui met en relation des propriétaires et des locataires à Kinshasa, en République démocratique du Congo. Nous ne possédons, ne gérons et ne louons aucun logement, nous n\'encaissons pas les loyers ni les cautions et nous ne sommes pas partie à un quelconque bail.',
+    `Les propriétaires paient $${PRICES.publication} pour publier une annonce pendant ${PRICES.listingDays} jours, sous réserve de validation par un administrateur. Après ${PRICES.freePostsPerMonth} publications gratuites par mois, la publication devient payante. Les locataires paient $${PRICES.unlock} une seule fois par annonce pour débloquer les coordonnées du propriétaire. Les frais de déblocage sont des frais de mise en relation et ne garantissent pas que le logement sera disponible ou attribué.`,
+    'Les propriétaires doivent fournir des informations exactes et disposer du droit de louer le logement. Les annonces frauduleuses, trompeuses ou dangereuses peuvent être retirées et l\'accès correspondant suspendu.',
+    'Ce texte est un modèle et doit être relu par un professionnel du droit avant la mise en ligne.',
   ] },
-  privacy: { title: 'Privacy Policy (POPIA)', body: [
-    'We process personal information (name, email, phone, WhatsApp, city) to run the marketplace, process payments and prevent fraud, in line with the Protection of Personal Information Act (POPIA).',
-    'A landlord consents to the disclosure of the exact address, phone and WhatsApp number of a listing to students who pay the unlock fee. Card and bank details are handled by our payment provider and are never stored by us.',
-    'With your consent we use Google Analytics to measure anonymous site usage. You can decline the cookie banner and the site works the same.',
-    'You may ask to access, correct or delete your information by contacting ' + SUPPORT_EMAIL + '.',
-    'This is template text and must be reviewed by a legal professional before launch.',
+  confidentialite: { title: 'Politique de confidentialité', body: [
+    'Nous traitons vos données personnelles (nom, e-mail, téléphone, WhatsApp, commune, quartier recherché) pour faire fonctionner la plateforme, traiter les paiements et prévenir la fraude, conformément à la Loi n° 18/017 du 22 mai 2019 relative à la protection des données à caractère personnel en République démocratique du Congo.',
+    'Un propriétaire accepte que l\'adresse exacte, le numéro de téléphone et le numéro WhatsApp d\'une annonce soient communiqués aux locataires qui paient les frais de déblocage. Les détails de paiement Mobile Money sont traités par nos soins et ne sont jamais revendus.',
+    'Avec votre consentement, nous utilisons Google Analytics pour mesurer l\'usage anonyme du site. Vous pouvez refuser la bannière des cookies, le site fonctionne de la même manière.',
+    'Vous pouvez demander l\'accès, la rectification ou la suppression de vos informations en nous contactant à ' + SUPPORT_EMAIL + '.',
+    'Ce texte est un modèle et doit être relu par un professionnel du droit avant la mise en ligne.',
   ] },
-  refunds: { title: 'Publication & refund terms', body: [
-    `Publication (R${PRICES.publication}) covers ${PRICES.listingDays} days of visibility once approved. If a listing is rejected for reasons that are not the landlord's fault, a refund may be issued.`,
-    `Unlock fees (R${PRICES.unlock}) may be refunded when a listing is proven fraudulent or the property was already unavailable. Refunds are decided by an administrator and may revoke access to the contact details.`,
-    'This is template text and must be reviewed by a legal professional before launch.',
+  remboursements: { title: 'Publication & remboursements', body: [
+    `La publication ($${PRICES.publication}) couvre ${PRICES.listingDays} jours de visibilité une fois l'annonce approuvée. Si une annonce est refusée pour des raisons qui ne sont pas imputables au propriétaire, un remboursement peut être accordé.`,
+    `Les frais de déblocage ($${PRICES.unlock}) peuvent être remboursés lorsqu'une annonce s'avère frauduleuse ou que le logement était déjà indisponible. Les remboursements sont décidés par un administrateur et peuvent entraîner la révocation de l'accès aux coordonnées.`,
+    'Ce texte est un modèle et doit être relu par un professionnel du droit avant la mise en ligne.',
   ] },
 }
 
 export function Legal() {
   const { slug = '' } = useParams()
   const page = LEGAL[slug]
-  if (!page) return <div className="mx-auto max-w-2xl px-4 py-16 text-center"><Seo noindex title="Page not found" description="This page does not exist." />Page not found.</div>
+  if (!page) return <div className="mx-auto max-w-2xl px-4 py-16 text-center"><Seo noindex title="Page introuvable" description="Cette page n'existe pas." />Page introuvable.</div>
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
-      <Seo title={page.title} path={`/legal/${slug}`} description={`${page.title} for JT Property Rentals, the student accommodation marketplace in South Africa.`} />
+      <Seo title={page.title} path={`/legal/${slug}`} description={`${page.title} de JT-Logement-RDC, la plateforme de logement à Kinshasa (RDC).`} />
       <h1 className="text-3xl font-bold tracking-tight">{page.title}</h1>
       <div className="mt-6 space-y-4 leading-relaxed text-slate-700">{page.body.map((b, i) => <p key={i}>{b}</p>)}</div>
     </div>
@@ -40,16 +40,17 @@ export function Legal() {
 export function ForLandlords() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <Seo title="Advertise your student property" path="/for-landlords" description="List your room, flat or house for students in South Africa. 2 free posts every month, then R150 per post for 30 days." />
-      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Reach students looking for a place</h1>
-      <p className="mt-3 max-w-2xl text-ink-soft">Publish your room, flat or house for a flat fee. Students search for free, and pay only when they want your contact details.</p>
+      <Seo title="Publier un logement à Kinshasa" path="/proprietaires" description={`Publiez votre chambre, appartement, studio ou maison à Kinshasa. ${PRICES.freePostsPerMonth} annonces gratuites par mois, puis $${PRICES.publication} par annonce pour ${PRICES.listingDays} jours.`} />
+      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Touchez des locataires à Kinshasa</h1>
+      <p className="mt-3 max-w-2xl text-ink-soft">Publiez votre chambre, appartement, studio ou maison pour un prix fixe. Les locataires consultent les annonces gratuitement et paient seulement lorsqu'ils veulent vos coordonnées.</p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        <div className="card p-6"><p className="text-sm text-ink-soft">Publication</p><p className="text-4xl font-bold text-brand">R{PRICES.publication}</p><p className="text-sm text-ink-soft">per listing · {PRICES.listingDays} days</p></div>
-        <div className="card p-6"><p className="text-sm text-ink-soft">Your costs after that</p><p className="text-4xl font-bold">R0</p><p className="text-sm text-ink-soft">No commission, no rent collected</p></div>
+        <div className="card p-6"><p className="text-sm text-ink-soft">Publication</p><p className="text-4xl font-bold text-brand">${PRICES.publication}</p><p className="text-sm text-ink-soft">par annonce · {PRICES.listingDays} jours</p></div>
+        <div className="card p-6"><p className="text-sm text-ink-soft">Vos coûts ensuite</p><p className="text-4xl font-bold">$0</p><p className="text-sm text-ink-soft">Aucune commission, aucun loyer encaissé</p></div>
       </div>
-      <ul className="mt-8 space-y-3">{['Create a landlord account', 'Add photos, price, suburb and availability', 'Preview your listing and pay R150', 'An administrator approves it, then it goes live', 'Track views, likes and contact unlocks in your dashboard'].map((t) => (
+      <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Bonus : vos <b>{PRICES.freePostsPerMonth} premières annonces chaque mois sont gratuites</b>. Au-delà, la publication coûte ${PRICES.publication} pour {PRICES.listingDays} jours.</p>
+      <ul className="mt-8 space-y-3">{['Créer un compte propriétaire', 'Ajouter photos, loyer, commune, quartier et disponibilité', 'Publier gratuitement (2 par mois) ou payer $5', 'Un administrateur valide l\'annonce, puis elle est en ligne', 'Suivez les vues, les mentions J\'aime et les déblocages dans votre tableau de bord'].map((t) => (
         <li key={t} className="flex items-start gap-2"><CheckCircle2 size={18} className="mt-0.5 text-brand" />{t}</li>))}</ul>
-      <Link to="/register?role=landlord" className="btn-primary mt-8">Create landlord account</Link>
+      <Link to="/inscription?role=landlord" className="btn-primary mt-8">Créer un compte propriétaire</Link>
     </div>
   )
 }
@@ -57,17 +58,20 @@ export function ForLandlords() {
 export function HowItWorks() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <Seo title="How it works" path="/how-it-works" description="Browse student accommodation for free, pay R50 once per property to unlock the address and phone number, and contact the landlord on WhatsApp." />
-      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">How it works</h1>
+      <Seo title="Comment ça marche" path="/comment-ca-marche" description={`Consultez les logements à Kinshasa gratuitement, payez $${PRICES.unlock} une fois par annonce pour débloquer l'adresse et le téléphone, puis contactez le propriétaire sur WhatsApp.`} />
+      <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Comment ça marche</h1>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        <div className="card p-6"><h2 className="font-semibold">For students</h2><ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700"><li>Browse and filter properties for free.</li><li>Save favourites and share listings.</li><li>Unlock the address, phone and WhatsApp for R{PRICES.unlock}.</li><li>Contact the landlord and arrange a viewing.</li></ol></div>
-        <div className="card p-6"><h2 className="font-semibold">For landlords</h2><ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700"><li>Create your account.</li><li>Complete your listing with photos.</li><li>Pay R{PRICES.publication} and wait for approval.</li><li>Manage, renew or deactivate from your dashboard.</li></ol></div>
+        <div className="card p-6"><h2 className="font-semibold">Pour les locataires</h2><ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700"><li>Parcourez et filtrez les logements gratuitement.</li><li>Enregistrez vos favoris et partagez les annonces.</li><li>Débloquez l'adresse, le téléphone et WhatsApp pour ${PRICES.unlock}.</li><li>Contactez le propriétaire et organisez une visite.</li></ol></div>
+        <div className="card p-6"><h2 className="font-semibold">Pour les propriétaires</h2><ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700"><li>Créez votre compte.</li><li>Complétez votre annonce avec des photos.</li><li>Publiez gratuitement (2 annonces par mois), puis ${PRICES.publication} par annonce.</li><li>Gérez, renouvelez ou désactivez depuis votre tableau de bord.</li></ol></div>
       </div>
-      <p className="mt-8 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">Safety tip: never pay rent or deposits before seeing the property. Report suspicious listings with the Report button.</p>
+      <div className="mt-8 space-y-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
+        <p><b>Conseil sécurité :</b> ne payez jamais de loyer ni de caution avant d'avoir visité le logement. Signalez toute annonce suspecte avec le bouton Signaler.</p>
+        <p><b>Paiement :</b> les frais se règlent par Mobile Money (Airtel Money, Orange Money, M-Pesa). Après votre paiement, un administrateur confirme la transaction et l'accès est débloqué automatiquement.</p>
+      </div>
     </div>
   )
 }
 
 export const NotFound = () => (
-  <div className="mx-auto max-w-md px-4 py-24 text-center"><Seo noindex title="Page not found" description="This page does not exist." /><p className="text-6xl font-bold text-brand">404</p><p className="mt-2 text-ink-soft">This page does not exist.</p><Link to="/" className="btn-primary mt-6">Go home</Link></div>
+  <div className="mx-auto max-w-md px-4 py-24 text-center"><Seo noindex title="Page introuvable" description="Cette page n'existe pas." /><p className="text-6xl font-bold text-brand">404</p><p className="mt-2 text-ink-soft">Cette page n'existe pas.</p><Link to="/" className="btn-primary mt-6">Retour à l'accueil</Link></div>
 )

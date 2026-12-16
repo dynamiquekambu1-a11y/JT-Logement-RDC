@@ -7,10 +7,10 @@ export default function ProtectedRoute({ roles }: { roles?: Role[] }) {
   const { session, profile, loading } = useAuth()
   const loc = useLocation()
   if (loading) return <PageSpinner />
-  if (!session) return <Navigate to="/login" state={{ from: loc.pathname + loc.search }} replace />
+  if (!session) return <Navigate to="/connexion" state={{ from: loc.pathname + loc.search }} replace />
   if (!profile) return <PageSpinner />
   if (profile.status === 'suspended') {
-    return <div className="mx-auto max-w-md px-4 py-20 text-center"><h2 className="text-xl font-semibold">Account suspended</h2><p className="mt-2 text-ink-soft">Your account has been suspended. Please contact support.</p></div>
+    return <div className="mx-auto max-w-md px-4 py-20 text-center"><h2 className="text-xl font-semibold">Compte suspendu</h2><p className="mt-2 text-ink-soft">Votre compte a été suspendu. Veuillez contacter le support.</p></div>
   }
   if (roles && !roles.includes(profile.role)) return <Navigate to={homeFor(profile.role)} replace />
   return <Outlet />

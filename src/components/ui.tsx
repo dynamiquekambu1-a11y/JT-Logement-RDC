@@ -5,8 +5,8 @@ import { ChevronDown, Eye, EyeOff, Loader2, X } from 'lucide-react'
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <Link to="/" className={`flex items-center gap-2 ${className}`}>
-      <img src="/logo.png" alt="JT Property Rentals" className="h-8 w-auto" />
-      <span className="text-[15px] font-bold tracking-tight">JT Property <span className="text-brand">Rentals</span></span>
+      <img src="/logo.png" alt="JT-Logement-RDC" className="h-8 w-auto" />
+      <span className="text-[15px] font-bold tracking-tight">JT-<span className="text-brand">Logement</span>-RDC</span>
     </Link>
   )
 }
@@ -20,8 +20,13 @@ const PILLS: Record<string, string> = {
   approved: 'bg-blue-50 text-blue-700', refunded: 'bg-violet-50 text-violet-700', dismissed: 'bg-slate-100 text-slate-600',
   rejected: 'bg-red-50 text-red-700', failed: 'bg-red-50 text-red-700', suspended: 'bg-red-50 text-red-700', revoked: 'bg-red-50 text-red-700', expired: 'bg-orange-50 text-orange-700',
 }
+const STATUS_FR: Record<string, string> = {
+  active: 'Actif', paid: 'Payé', unlocked: 'Débloqué', resolved: 'Résolu', pending: 'En attente', draft: 'Brouillon',
+  pending_verification: 'À vérifier', open: 'Ouvert', approved: 'Approuvé', refunded: 'Remboursé', dismissed: 'Rejeté',
+  rejected: 'Refusé', failed: 'Échoué', suspended: 'Suspendu', revoked: 'Révoqué', expired: 'Expiré',
+}
 export const StatusPill = ({ status }: { status: string }) => (
-  <span className={`pill capitalize ${PILLS[status] ?? 'bg-slate-100 text-slate-600'}`}>{status.replace('_', ' ')}</span>
+  <span className={`pill ${PILLS[status] ?? 'bg-slate-100 text-slate-600'}`}>{STATUS_FR[status] ?? status.replace('_', ' ')}</span>
 )
 
 export function Empty({ icon, title, hint, action }: { icon?: ReactNode; title: string; hint?: string; action?: ReactNode }) {
@@ -46,7 +51,7 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
       <div className={`max-h-[90vh] w-full overflow-auto rounded-t-2xl bg-white p-5 shadow-xl sm:rounded-2xl ${wide ? 'sm:max-w-2xl' : 'sm:max-w-md'}`} onMouseDown={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-semibold">{title}</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-ink-soft hover:bg-ink-bg" aria-label="Close"><X size={18} /></button>
+          <button onClick={onClose} className="rounded-lg p-1 text-ink-soft hover:bg-ink-bg" aria-label="Fermer"><X size={18} /></button>
         </div>
         {children}
       </div>
@@ -71,7 +76,7 @@ export function Dropdown({ label, icon, active, children, align = 'left' }: { la
       {open && (
         <div className={`absolute z-30 mt-2 w-72 rounded-xl border border-ink-line bg-white p-3 shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}>
           {children}
-          <button type="button" className="btn-primary mt-3 w-full !py-2" onClick={() => setOpen(false)}>Done</button>
+          <button type="button" className="btn-primary mt-3 w-full !py-2" onClick={() => setOpen(false)}>Valider</button>
         </div>
       )}
     </div>
@@ -104,7 +109,7 @@ export function PasswordInput(props: Omit<React.InputHTMLAttributes<HTMLInputEle
   return (
     <div className="relative">
       <input {...props} type={show ? 'text' : 'password'} className={`input !pr-11 ${props.className ?? ''}`} />
-      <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'} title={show ? 'Hide password' : 'Show password'}
+      <button type="button" onClick={() => setShow(!show)} aria-label={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'} title={show ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
         className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-md p-2 text-slate-400 hover:text-slate-700">
         {show ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>

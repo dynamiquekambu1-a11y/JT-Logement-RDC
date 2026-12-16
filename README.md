@@ -1,48 +1,92 @@
-# JT Property Rentals — Student Accommodation Marketplace (South Africa)
+# JT-Logement-RDC — Plateforme de logement à Kinshasa (RDC)
 
-Landlords publish listings (R150 / 30 days). Students search for free and pay R50 once per property to unlock the exact address, phone and WhatsApp. Admins approve listings and manage users, payments and reports.
+Marketplace de logement en français pour la ville-province de **Kinshasa** (République démocratique du Congo). Les propriétaires publient leurs annonces ; les locataires consultent gratuitement et paient **$1** une seule fois par annonce pour débloquer l'adresse exacte, le téléphone et le WhatsApp du propriétaire. Les administrateurs valident les annonces et gèrent utilisateurs, paiements et signalements.
 
-**Stack:** React + TypeScript + Vite + Tailwind · Supabase (Postgres, Auth, Storage, RLS, Edge Functions) · PayFast · Vercel or Render.
+**Règles commerciales**
+- **2 publications gratuites par mois calendaire** (fuseau `Africa/Kinshasa`) par propriétaire. Au-delà, la publication coûte **$5 pour 30 jours**.
+- Déblocage des coordonnées : **$1** par annonce, à vie.
+- Paiement par **Mobile Money** (Airtel Money, Orange Money, M-Pesa) : l'utilisateur paie au numéro affiché, puis un administrateur confirme la réception dans **Admin → Paiements**.
+- Les annonces sont contrôlées par un administrateur avant mise en ligne (statuts : brouillon → en attente → en ligne → expirée/suspendue).
+- 24 communes de Kinshasa réparties en 4 districts : Lukunga, Funa, Mont-Amba, Tshangu.
 
-## 1. Supabase (already installed on project `bpoziffeyyznryzovlae`)
-Migrations are in `supabase/migrations` (run in order 001 → 004):
-`001_schema` tables, RLS and admin functions · `002_storage` photo bucket · `003_seed_demo` 8 demo listings (delete before launch: `delete from public.properties where is_demo;`) · `004_hardening`.
+**Stack :** React + TypeScript + Vite + Tailwind · Supabase (Postgres, Auth, Storage, RLS) · Vercel ou Render.
 
-Edge functions in `supabase/functions`: `create-payment` (JWT required) and `payfast-itn` (webhook, **verify_jwt = false**).
+## 1. Supabase — projet « JT-Logement-RDC »
 
-### Edge function secrets (Supabase → Edge Functions → Secrets)
-| Secret | Value |
-|---|---|
-| `PAYFAST_MODE` | `sandbox` (default) or `live` |
-| `PAYFAST_MERCHANT_ID` / `PAYFAST_MERCHANT_KEY` | from your PayFast account (sandbox defaults used if empty) |
-| `PAYFAST_PASSPHRASE` | the passphrase set in PayFast (recommended) |
-| `SITE_URL` | your live site, e.g. `https://jtpropertyrentals.co.za` (comma-separated for several) |
+1. Créez (ou ouvrez) le projet Supabase nommé **JT-Logement-RDC**.
+2. Dans **SQL Editor**, exécutez les migrations **dans l'ordre** (fichiers dans `supabase/migrations/`) :
+   - `001_schema.sql` — tables, index, RLS, triggers et fonctions de base
+   - `002_storage.sql` — bucket `property-images` et règles de stockage
+   - `003_seed_demo.sql` — 8 annonces de démonstration à Kinshasa (à supprimer avant lancement : `delete from public.properties where is_demo;`)
+   - `004_hardening.sql` — durcissement des droits d'exécution
+   - `005_open_signup.sql` — inscription ouverte, comptes actifs immédiatement
+   - `006_social_feed.sql` — likes, commentaires, partages, quota gratuit et `submit_free_listing`
+   - `007_paiement_manuel.sql` — paiement Mobile Money manuel (`start_manual_payment`, `admin_confirm_payment`, `admin_fail_payment`)
+3. **Authentication → URL Configuration** : renseignez l'URL de votre site (Site URL + Redirect URLs), par exemple `https://jt-logement-rdc.vercel.app` et `http://localhost:5173`.
+4. **Premier administrateur** : inscrivez-vous normalement dans l'application, puis dans le SQL Editor :
+   ```sql
+   update public.profiles set role = 'admin', status = 'active' where email = 'votre@email.com';
+   ```
+   (Un compte ne peut jamais s'attribuer lui-même le rôle admin depuis l'application.)
+5. **Expiration quotidienne (optionnel)** : activez `pg_cron`, puis :
+   ```sql
+   select cron.schedule('expire-listings', '0 2 * * *', 'select public.expire_listings()');
+   ```
+   Un administrateur peut aussi la lancer depuis **Admin → Paramètres**.
 
-### First admin
-Register normally, then in the SQL editor: `update public.profiles set role='admin', status='active' where email='you@example.com';` (admins can never be self-assigned from the app.)
+### Numéros Mobile Money
+Voir `PAYMENT_SETUP.fr.md`. Tant que les variables `VITE_PAYMENT_*` ne sont pas renseignées, la page de paiement affiche la référence à mentionner et invite à contacter le support.
 
-### Daily expiry (optional)
-Enable the `pg_cron` extension, then: `select cron.schedule('expire-listings','0 2 * * *','select public.expire_listings()');` Admins can also run it from Admin → Settings.
+## 2. Lancer en local
 
-## 2. Run locally
 ```bash
-cp .env.example .env   # set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+cp .env.example .env   # renseignez VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY et vos numéros Mobile Money
 npm install
 npm run dev
 ```
 
-## 3. Deploy
-**Vercel:** import the repo, add the two `VITE_` variables, build `npm run build`, output `dist` (`vercel.json` handles routing).
-**Render:** New → Blueprint (uses `render.yaml`), set the two `VITE_` variables.
-Then add your site URL in Supabase → Authentication → URL Configuration (Site URL + Redirect URLs) and set the `SITE_URL` secret.
+Variables d'environnement (voir `.env.example`) :
 
-## Google Analytics
-Set `VITE_GA_MEASUREMENT_ID` (e.g. `G-XXXXXXXXXX`) in Vercel → Settings → Environment Variables, then redeploy. Analytics only loads after the visitor accepts the cookie banner; page views follow route changes and a `purchase` event is sent after a confirmed payment.
+| Variable | Rôle |
+|---|---|
+| `VITE_SUPABASE_URL` | URL du projet Supabase |
+| `VITE_SUPABASE_ANON_KEY` | Clé anon/publishable du projet |
+| `VITE_SITE_URL` | URL publique du site (SEO, plan de site) |
+| `VITE_PAYMENT_HOLDER` | Nom affiché sur le compte Mobile Money |
+| `VITE_PAYMENT_AIRTEL` / `VITE_PAYMENT_ORANGE` / `VITE_PAYMENT_MPESA` | Numéros Mobile Money affichés |
+| `VITE_PAYMENT_WHATSAPP` | Numéro WhatsApp pour envoyer le reçu (format international, ex. `243812345678`) |
+| `VITE_GA_MEASUREMENT_ID` | Optionnel — ID Google Analytics 4 (`G-XXXXXXXXXX`) |
 
-## Security model
-- Exact address / phone / WhatsApp live in `property_private`; RLS returns them only to the owner, admins, or a student with a verified `property_unlocks` row.
-- Payments and unlocks are written only by the server (service role) after the PayFast ITN is signature-checked, confirmed with PayFast, and the amount matches. Returning to a success page unlocks nothing.
-- Users cannot self-assign `admin`, change listing status to active, or edit counters (DB triggers).
+## 3. Déployer
 
-## Before launch
-Replace placeholder legal text (`src/pages/Static.tsx`), open a PayFast merchant account and switch to `live`, and check PPRA obligations for property-intermediary fees.
+**Vercel :** importez le dépôt, ajoutez les variables `VITE_*`, build `npm run build`, dossier de sortie `dist` (`vercel.json` gère le routage et `/sitemap.xml`).
+**Render :** New → Blueprint (utilise `render.yaml`), renseignez les variables `VITE_*`.
+
+N'oubliez pas d'ajouter l'URL de production dans Supabase → Authentication → URL Configuration.
+
+## 4. Comptes et espaces
+
+| Espace | URL | Rôle |
+|---|---|---|
+| Public | `/`, `/annonces`, `/annonce/:id`, `/proprietaires`, `/comment-ca-marche`, `/legal/...` | tous |
+| Espace propriétaire | `/proprietaire`, `/proprietaire/annonces` | `landlord` |
+| Espace locataire | `/locataire`, `/locataire/favoris`, `/locataire/debloques`, `/locataire/achats` | `tenant` |
+| Administration | `/admin` (`annonces`, `utilisateurs`, `paiements`, `signalements`, `parametres`) | `admin` |
+| Paiement | `/paiement/publication/:id`, `/paiement/unlock/:id`, `/paiement/retour` | `landlord` / `tenant` |
+
+## 5. Parcours paiement Mobile Money
+
+1. Le propriétaire crée son annonce (photos, coordonnées privées). S'il lui reste une publication gratuite ce mois-ci, il clique sur **Publier gratuitement** (`submit_free_listing`).
+2. Sinon, le locataire (déblocage) ou le propriétaire (publication) clique sur **Payer**. L'application appelle `start_manual_payment` et crée un paiement `pending`.
+3. La page `/paiement/retour` affiche le montant, un numéro Mobile Money et une **référence** à mentionner dans le motif du transfert. Elle vérifie automatiquement le statut toutes les 4 secondes.
+4. L'administrateur vérifie la réception sur son compte puis clique sur **Confirmer** dans **Admin → Paiements** (`admin_confirm_payment`) :
+   - publication → l'annonce passe « en attente de validation » et les admins reçoivent une notification ;
+   - déblocage → les coordonnées sont débloquées immédiatement pour le locataire.
+5. En cas de problème, l'admin peut marquer le paiement **Échoué** (`admin_fail_payment`) ou **Rembourser** un paiement payé (`admin_refund_payment`).
+
+## 6. Sécurité
+
+- Toutes les tables sont protégées par RLS ; les coordonnées privées (`property_private`) ne sont lisibles que par le propriétaire, un administrateur ou un locataire ayant débloqué l'annonce.
+- Les écritures sensibles passent par des fonctions `SECURITY DEFINER` qui vérifient le rôle et l'appartenance.
+- Les prix ($5 / $1) sont fixés côté serveur dans la base.
+- Ne committez jamais votre fichier `.env` ni vos clés secrètes.

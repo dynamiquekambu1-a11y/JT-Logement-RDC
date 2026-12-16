@@ -38,12 +38,12 @@ export default function NotificationBell() {
         <div className="absolute right-0 z-40 mt-2 w-80 max-w-[90vw] rounded-xl border border-ink-line bg-white shadow-lg">
           <div className="flex items-center justify-between border-b border-ink-line px-4 py-3">
             <p className="text-sm font-semibold">Notifications</p>
-            {unread > 0 && <button onClick={markAll} className="text-xs font-medium text-brand">Mark all read</button>}
+            {unread > 0 && <button onClick={markAll} className="text-xs font-medium text-brand">Tout marquer comme lu</button>}
           </div>
           <div className="max-h-80 overflow-auto">
-            {items.length === 0 && <p className="px-4 py-8 text-center text-sm text-ink-soft">Nothing yet.</p>}
+            {items.length === 0 && <p className="px-4 py-8 text-center text-sm text-ink-soft">Aucune notification pour le moment.</p>}
             {items.map((n) => (
-              <Link key={n.id} to={n.link ?? '#'} onClick={() => setOpen(false)} className={`block border-b border-ink-line px-4 py-3 last:border-0 hover:bg-ink-bg ${n.read ? '' : 'bg-brand-50/50'}`}>
+              <Link key={n.id} to={n.link && n.link !== '#' ? n.link : '#'} onClick={() => setOpen(false)} className={`block border-b border-ink-line px-4 py-3 last:border-0 hover:bg-ink-bg ${n.read ? '' : 'bg-brand-50/50'}`}>
                 <p className="text-sm font-medium">{n.title}</p>
                 {n.body && <p className="truncate text-xs text-ink-soft">{n.body}</p>}
                 <p className="mt-0.5 text-[11px] text-slate-400">{dateShort(n.created_at)}</p>

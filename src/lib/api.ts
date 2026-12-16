@@ -3,7 +3,7 @@ import { cleanFilter } from './format'
 import type { Property } from './types'
 
 export interface Filters {
-  location?: string; university?: string; type?: string
+  location?: string; landmark?: string; type?: string
   minPrice?: string; maxPrice?: string; beds?: string
   furnished?: '' | 'yes' | 'no'; availableNow?: boolean
 }
@@ -17,9 +17,9 @@ export function sortImages(p: Property): Property {
 export async function searchProperties(f: Filters, opts: { limit?: number; offset?: number; order?: 'recent' | 'popular' } = {}) {
   let q = supabase.from('properties').select(PROPERTY_SELECT, { count: 'exact' }).eq('status', 'active').gt('expires_at', new Date().toISOString())
   const loc = cleanFilter(f.location ?? '')
-  if (loc) q = q.or(`city.ilike.%${loc}%,suburb.ilike.%${loc}%`)
-  const uni = cleanFilter(f.university ?? '')
-  if (uni) q = q.ilike('university', `%${uni}%`)
+  if (loc) q = q.or(`commune.ilike.%${loc}%,quartier.ilike.%${loc}%,landmark.ilike.%${loc}%`)
+  const lm = cleanFilter(f.landmark ?? '')
+  if (lm) q = q.ilike('landmark', `%${lm}%`)
   if (f.type) q = q.eq('property_type', f.type)
   if (f.minPrice) q = q.gte('monthly_rent', Number(f.minPrice))
   if (f.maxPrice) q = q.lte('monthly_rent', Number(f.maxPrice))
@@ -40,29 +40,11 @@ export async function getProperty(id: string) {
   return data ? sortImages(data as Property) : null
 }
 
-export async function startCheckout(type: 'publication' | 'unlock', propertyId: string) {
-  const { data, error } = await supabase.functions.invoke('create-payment', {
-    body: { type, property_id: propertyId, site_url: window.location.origin },
-  })
-  if (error) {
-    let msg = error.message
-    try { const j = await (error as any).context?.json?.(); if (j?.error) msg = j.error } catch { /* ignore */ }
-    throw new Error(msg)
-  }
-  return data as { payment_id: string; action: string; fields: Record<string, string> }
-}
-
-export function submitToPayFast(action: string, fields: Record<string, string>) {
-  const form = document.createElement('form')
-  form.method = 'POST'
-  form.action = action
-  Object.entries(fields).forEach(([k, v]) => {
-    const i = document.createElement('input')
-    i.type = 'hidden'; i.name = k; i.value = v
-    form.appendChild(i)
-  })
-  document.body.appendChild(form)
-  form.submit()
+/** Crée un paiement Mobile Money en attente (confirmé ensuite par un administrateur). */
+export async function startManualPayment(type: 'publication' | 'unlock', propertyId: string) {
+  const { data, error } = await supabase.rpc('start_manual_payment', { p_type: type, p_property_id: propertyId })
+  if (error) throw new Error(error.message)
+  return data as { payment_id: string; amount: number; currency: string }
 }
 
 export function filtersToParams(f: Filters) {
@@ -72,7 +54,7 @@ export function filtersToParams(f: Filters) {
 }
 export function paramsToFilters(p: URLSearchParams): Filters {
   return {
-    location: p.get('location') ?? '', university: p.get('university') ?? '', type: p.get('type') ?? '',
+    location: p.get('location') ?? '', landmark: p.get('landmark') ?? '', type: p.get('type') ?? '',
     minPrice: p.get('minPrice') ?? '', maxPrice: p.get('maxPrice') ?? '', beds: p.get('beds') ?? '',
     furnished: (p.get('furnished') as Filters['furnished']) ?? '', availableNow: p.get('availableNow') === 'true',
   }

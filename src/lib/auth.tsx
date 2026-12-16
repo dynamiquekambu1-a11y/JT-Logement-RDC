@@ -7,8 +7,8 @@ interface Ctx {
   session: Session | null
   profile: Profile | null
   loading: boolean
-  favorites: Set<string>   // saved posts
-  likedIds: Set<string>    // liked posts
+  favorites: Set<string>   // annonces enregistrées
+  likedIds: Set<string>    // annonces aimées
   toggleFavorite: (propertyId: string) => Promise<boolean | null>
   toggleLike: (propertyId: string) => Promise<boolean | null>
   refreshProfile: () => Promise<void>
@@ -18,7 +18,7 @@ const AuthCtx = createContext<Ctx>(null as unknown as Ctx)
 export const useAuth = () => useContext(AuthCtx)
 
 export const homeFor = (role?: string) =>
-  role === 'admin' ? '/admin' : role === 'landlord' ? '/landlord' : role === 'student' ? '/student' : '/'
+  role === 'admin' ? '/admin' : role === 'landlord' ? '/proprietaire' : role === 'tenant' ? '/locataire' : '/'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -49,17 +49,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.subscription.unsubscribe()
   }, [loadProfile])
 
-  // returns the new state (true = now on), or null when it failed
+  // renvoie le nouvel état (true = activé), ou null en cas d'échec
   const toggle = async (table: 'favorites' | 'property_likes', set: Set<string>, setSet: (s: Set<string>) => void, propertyId: string) => {
     if (!session) return null
     const has = set.has(propertyId)
     const next = new Set(set)
     if (has) next.delete(propertyId); else next.add(propertyId)
     setSet(next)
-    const key = table === 'favorites' ? 'student_id' : 'user_id'
     const { error } = has
       ? await supabase.from(table).delete().eq('property_id', propertyId)
-      : await supabase.from(table).insert({ [key]: session.user.id, property_id: propertyId })
+      : await supabase.from(table).insert({ user_id: session.user.id, property_id: propertyId })
     if (error) { setSet(set); return null }
     return !has
   }
