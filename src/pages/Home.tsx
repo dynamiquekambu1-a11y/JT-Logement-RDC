@@ -88,7 +88,7 @@ export default function Home() {
           </div>
           <div className="card space-y-2 p-4 text-sm">
             <h2 className="text-lg font-bold">Propriétaires</h2>
-            <p className="text-ink-soft">{PRICES.freePostsPerMonth} annonces gratuites chaque mois. Au-delà, ${PRICES.publication} par annonce pour {PRICES.listingDays} jours.</p>
+            <p className="text-ink-soft">{PRICES.freeListings} annonces gratuites au total par compte (à vie). Au-delà, ${PRICES.publication} par annonce pour {PRICES.listingDays} jours.</p>
             <Link to={post} className="btn-primary w-full">Publier un logement</Link>
           </div>
         </aside>
@@ -124,7 +124,7 @@ export default function Home() {
             <div className="card space-y-3 p-5 text-sm leading-relaxed">
               <h2 className="text-lg font-bold">À propos de JT-Logement-RDC</h2>
               <p>Une plateforme qui met en relation les propriétaires et les locataires de Kinshasa, en République démocratique du Congo. La consultation des annonces est gratuite et ne demande aucun compte. Payez <b>${PRICES.unlock}</b> une seule fois par annonce pour débloquer l'adresse exacte, le téléphone et le numéro WhatsApp — définitivement.</p>
-              <p>Les propriétaires bénéficient de <b>{PRICES.freePostsPerMonth} publications gratuites par mois</b> ; au-delà, chaque annonce coûte <b>${PRICES.publication}</b> pour {PRICES.listingDays} jours. Le paiement se fait par Mobile Money (Airtel Money, Orange Money, M-Pesa) et le déblocage est automatique dès confirmation.</p>
+              <p>Les propriétaires bénéficient de <b>{PRICES.freeListings} publications gratuites au total, valables à vie sur leur compte</b> (elles ne se renouvellent jamais) ; au-delà, chaque annonce coûte <b>${PRICES.publication}</b> pour {PRICES.listingDays} jours. Le paiement se fait par Mobile Money (Airtel Money, Orange Money, M-Pesa) et le déblocage est automatique dès confirmation.</p>
               <Link to="/comment-ca-marche" className="font-semibold text-brand">Comment ça marche →</Link>
             </div>
           )}

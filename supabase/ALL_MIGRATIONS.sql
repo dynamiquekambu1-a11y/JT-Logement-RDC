@@ -1205,8 +1205,9 @@ update public.profiles set status = 'active' where status = 'pending_verificatio
 -- =============================================================================
 -- JT-Logement-RDC — 006_social_feed.sql
 -- Fil social façon réseau social : likes, commentaires, partages,
--- 4 photos maximum par annonce, 2 publications gratuites par mois calendaire
--- (fuseau Africa/Kinshasa).
+-- 4 photos maximum par annonce, 2 publications gratuites PAR COMPTE pour toute
+-- la durée de vie du compte (jamais réinitialisées : ni par changement de mois,
+-- ni par déconnexion/reconnexion). Au-delà, la publication est payante.
 -- =============================================================================
 
 -- -----------------------------------------------------------------------------
@@ -1465,41 +1466,95 @@ begin
 end $$;
 
 -- -----------------------------------------------------------------------------
--- 7) Quota : 2 publications gratuites par mois calendaire (Africa/Kinshasa)
+-- 7) Quota À VIE : 2 publications gratuites par compte, jamais réinitialisées
+--
+--    Registre immuable `free_listing_uses` : une ligne par publication
+--    gratuite consommée. Le quota ne dépend d'aucune date (changement de mois
+--    sans effet), ni de la session (déconnexion/reconnexion sans effet), ni
+--    des annonces encore présentes (supprimer ou voir expirer/refuser une
+--    annonce ne rend JAMAIS un crédit gratuit).
+--    Seule la fonction submit_free_listing (SECURITY DEFINER) peut y écrire ;
+--    les utilisateurs n'ont qu'un droit de lecture sur leurs propres lignes.
 -- -----------------------------------------------------------------------------
+create table if not exists public.free_listing_uses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  property_id uuid references public.properties(id) on delete set null,
+  used_at timestamptz not null default now()
+);
+
+create index if not exists free_listing_uses_user_idx
+  on public.free_listing_uses (user_id);
+
+alter table public.free_listing_uses enable row level security;
+
+-- Aucun droit d'écriture direct (API REST/PostgREST) : lecture seule de ses propres lignes.
+revoke all on table public.free_listing_uses from public, anon, authenticated;
+grant select on table public.free_listing_uses to authenticated;
+
+drop policy if exists free_listing_uses_select on public.free_listing_uses;
+create policy free_listing_uses_select on public.free_listing_uses
+  for select to authenticated
+  using (user_id = auth.uid() or public.is_admin());
+
+-- Reprise de l'existant (idempotent) : chaque annonce déjà publiée gratuitement
+-- consomme définitivement un crédit, même si la migration 006 est rejouée.
+insert into public.free_listing_uses (user_id, property_id, used_at)
+select p.landlord_id, p.id, coalesce(p.free_submitted_at, p.created_at)
+from public.properties p
+where p.is_free = true
+  and p.landlord_id is not null
+  and p.free_submitted_at is not null
+  and not exists (
+    select 1 from public.free_listing_uses f
+    where f.property_id = p.id and f.user_id = p.landlord_id
+  );
+
+-- Quota du compte connecté : { limit: 2, used: 0..N, remaining: 0..2 }.
+-- Aucune notion de mois : il n'y a pas de réinitialisation (resets_on = null).
 create or replace function public.landlord_quota() returns json
 language sql stable
 security definer
 set search_path = public
 as $$
-  with m as (
-    select (date_trunc('month', now() at time zone 'Africa/Kinshasa') at time zone 'Africa/Kinshasa') as start
+  with u as (
+    select count(*)::int as used
+    from public.free_listing_uses
+    where user_id = auth.uid()
   )
   select json_build_object(
     'limit', 2,
-    'used', (
-      select count(*)
-      from public.properties p, m
-      where p.landlord_id = auth.uid()
-        and p.free_submitted_at >= m.start
-    ),
-    'resets_on', (select (start + interval '1 month')::date from m)
-  );
+    'used', u.used,
+    'remaining', greatest(0, 2 - u.used),
+    'resets_on', null
+  )
+  from u;
 $$;
 
--- Soumet une annonce gratuitement (sans paiement) : 2 par mois maximum.
+-- Soumet une annonce gratuitement : 2 fois AU TOTAL et À VIE par compte.
+-- Chaque appel réussi consomme définitivement un crédit (même si l'annonce est
+-- ensuite refusée, expire ou est supprimée). Au 3e appel : FREE_LIMIT_REACHED.
 create or replace function public.submit_free_listing(pid uuid) returns void
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
+  v_uid uuid := auth.uid();
   p public.properties;
   used int;
-  month_start timestamptz;
 begin
+  if v_uid is null then
+    raise exception 'Connexion requise.';
+  end if;
+
+  -- Verrouille la ligne du profil le temps de la transaction : deux appels
+  -- simultanés (double clic, appels API parallèles) sont traités l'un après
+  -- l'autre et ne peuvent jamais dépasser 2 crédits gratuits.
+  perform 1 from public.profiles where id = v_uid for update;
+
   select * into p from public.properties
-  where id = pid and landlord_id = auth.uid();
+  where id = pid and landlord_id = v_uid;
   if not found then
     raise exception 'Annonce introuvable.';
   end if;
@@ -1510,7 +1565,7 @@ begin
 
   if not exists (
     select 1 from public.profiles
-    where id = auth.uid() and role = 'landlord' and status = 'active'
+    where id = v_uid and role = 'landlord' and status = 'active'
   ) then
     raise exception 'Votre compte ne peut pas publier d''annonces.';
   end if;
@@ -1529,12 +1584,10 @@ begin
     raise exception 'Veuillez ajouter au moins une photo avant de soumettre l''annonce.';
   end if;
 
-  month_start := date_trunc('month', now() at time zone 'Africa/Kinshasa') at time zone 'Africa/Kinshasa';
+  -- Comptage À VIE : toutes les consommations du compte, sans filtre de date.
   select count(*) into used
-  from public.properties
-  where landlord_id = auth.uid()
-    and free_submitted_at >= month_start
-    and id <> pid;
+  from public.free_listing_uses
+  where user_id = v_uid;
 
   if used >= 2 then
     raise exception 'FREE_LIMIT_REACHED';
@@ -1549,13 +1602,28 @@ begin
   where id = pid;
   perform set_config('app.bypass_guard', '0', true);
 
+  -- Consomme le crédit gratuit (écriture réservée à cette fonction).
+  insert into public.free_listing_uses (user_id, property_id)
+  values (v_uid, pid);
+
   insert into public.notifications (user_id, title, body, link)
   values (
-    auth.uid(),
+    v_uid,
     'Annonce gratuite soumise',
     p.title || ' est en attente de validation.',
     '/proprietaire/annonces'
   );
+
+  -- Informe le propriétaire qu'il ne lui reste plus de publication gratuite.
+  if used + 1 >= 2 then
+    insert into public.notifications (user_id, title, body, link)
+    values (
+      v_uid,
+      'Publications gratuites épuisées',
+      'Vos 2 publications gratuites ont été utilisées. Les prochaines annonces seront payantes ($5).',
+      '/proprietaire/annonces'
+    );
+  end if;
 
   insert into public.notifications (user_id, title, body, link)
   select id, 'Nouvelle annonce à valider', p.title, '/admin/annonces'
@@ -1570,6 +1638,10 @@ revoke execute on function public.landlord_quota() from public, anon;
 revoke execute on function public.submit_free_listing(uuid) from public, anon;
 grant execute on function public.landlord_quota() to authenticated;
 grant execute on function public.submit_free_listing(uuid) to authenticated;
+
+-- Le registre n'est jamais modifiable via l'API : uniquement via les fonctions
+-- SECURITY DEFINER ci-dessus (et le rôle service_role côté serveur).
+revoke insert, update, delete, truncate on table public.free_listing_uses from public, anon, authenticated;
 
 
 -- #############################################################################

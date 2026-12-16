@@ -6,7 +6,7 @@ import { PRICES, SUPPORT_EMAIL } from '../lib/config'
 const LEGAL: Record<string, { title: string; body: string[] }> = {
   conditions: { title: 'Conditions générales d\'utilisation', body: [
     'JT-Logement-RDC est une plateforme en ligne qui met en relation des propriétaires et des locataires à Kinshasa, en République démocratique du Congo. Nous ne possédons, ne gérons et ne louons aucun logement, nous n\'encaissons pas les loyers ni les cautions et nous ne sommes pas partie à un quelconque bail.',
-    `Les propriétaires paient $${PRICES.publication} pour publier une annonce pendant ${PRICES.listingDays} jours, sous réserve de validation par un administrateur. Après ${PRICES.freePostsPerMonth} publications gratuites par mois, la publication devient payante. Les locataires paient $${PRICES.unlock} une seule fois par annonce pour débloquer les coordonnées du propriétaire. Les frais de déblocage sont des frais de mise en relation et ne garantissent pas que le logement sera disponible ou attribué.`,
+    `Les propriétaires paient $${PRICES.publication} pour publier une annonce pendant ${PRICES.listingDays} jours, sous réserve de validation par un administrateur. Chaque compte propriétaire dispose de ${PRICES.freeListings} publications gratuites AU TOTAL, pour toute la durée de vie du compte : elles ne se renouvellent jamais (ni chaque mois, ni après une déconnexion). Une fois ces ${PRICES.freeListings} gratuités utilisées, toute nouvelle publication est payante. Les locataires paient $${PRICES.unlock} une seule fois par annonce pour débloquer les coordonnées du propriétaire. Les frais de déblocage sont des frais de mise en relation et ne garantissent pas que le logement sera disponible ou attribué.`,
     'Les propriétaires doivent fournir des informations exactes et disposer du droit de louer le logement. Les annonces frauduleuses, trompeuses ou dangereuses peuvent être retirées et l\'accès correspondant suspendu.',
     'Ce texte est un modèle et doit être relu par un professionnel du droit avant la mise en ligne.',
   ] },
@@ -40,15 +40,15 @@ export function Legal() {
 export function ForLandlords() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <Seo title="Publier un logement à Kinshasa" path="/proprietaires" description={`Publiez votre chambre, appartement, studio ou maison à Kinshasa. ${PRICES.freePostsPerMonth} annonces gratuites par mois, puis $${PRICES.publication} par annonce pour ${PRICES.listingDays} jours.`} />
+      <Seo title="Publier un logement à Kinshasa" path="/proprietaires" description={`Publiez votre chambre, appartement, studio ou maison à Kinshasa. ${PRICES.freeListings} annonces gratuites au total par compte (à vie), puis $${PRICES.publication} par annonce pour ${PRICES.listingDays} jours.`} />
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Touchez des locataires à Kinshasa</h1>
       <p className="mt-3 max-w-2xl text-ink-soft">Publiez votre chambre, appartement, studio ou maison pour un prix fixe. Les locataires consultent les annonces gratuitement et paient seulement lorsqu'ils veulent vos coordonnées.</p>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <div className="card p-6"><p className="text-sm text-ink-soft">Publication</p><p className="text-4xl font-bold text-brand">${PRICES.publication}</p><p className="text-sm text-ink-soft">par annonce · {PRICES.listingDays} jours</p></div>
         <div className="card p-6"><p className="text-sm text-ink-soft">Vos coûts ensuite</p><p className="text-4xl font-bold">$0</p><p className="text-sm text-ink-soft">Aucune commission, aucun loyer encaissé</p></div>
       </div>
-      <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Bonus : vos <b>{PRICES.freePostsPerMonth} premières annonces chaque mois sont gratuites</b>. Au-delà, la publication coûte ${PRICES.publication} pour {PRICES.listingDays} jours.</p>
-      <ul className="mt-8 space-y-3">{['Créer un compte propriétaire', 'Ajouter photos, loyer, commune, quartier et disponibilité', 'Publier gratuitement (2 par mois) ou payer $5', 'Un administrateur valide l\'annonce, puis elle est en ligne', 'Suivez les vues, les mentions J\'aime et les déblocages dans votre tableau de bord'].map((t) => (
+      <p className="mt-4 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">Bonus : vos <b>{PRICES.freeListings} premières annonces sont gratuites, une fois pour toutes</b> (au total par compte, sans renouvellement mensuel). Au-delà, la publication coûte ${PRICES.publication} pour {PRICES.listingDays} jours.</p>
+      <ul className="mt-8 space-y-3">{['Créer un compte propriétaire', 'Ajouter photos, loyer, commune, quartier et disponibilité', `Publier gratuitement (${PRICES.freeListings} annonces maximum au total) ou payer $${PRICES.publication}`, 'Un administrateur valide l\'annonce, puis elle est en ligne', 'Suivez les vues, les mentions J\'aime et les déblocages dans votre tableau de bord'].map((t) => (
         <li key={t} className="flex items-start gap-2"><CheckCircle2 size={18} className="mt-0.5 text-brand" />{t}</li>))}</ul>
       <Link to="/inscription?role=landlord" className="btn-primary mt-8">Créer un compte propriétaire</Link>
     </div>
@@ -62,7 +62,7 @@ export function HowItWorks() {
       <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Comment ça marche</h1>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <div className="card p-6"><h2 className="font-semibold">Pour les locataires</h2><ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700"><li>Parcourez et filtrez les logements gratuitement.</li><li>Enregistrez vos favoris et partagez les annonces.</li><li>Débloquez l'adresse, le téléphone et WhatsApp pour ${PRICES.unlock}.</li><li>Contactez le propriétaire et organisez une visite.</li></ol></div>
-        <div className="card p-6"><h2 className="font-semibold">Pour les propriétaires</h2><ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700"><li>Créez votre compte.</li><li>Complétez votre annonce avec des photos.</li><li>Publiez gratuitement (2 annonces par mois), puis ${PRICES.publication} par annonce.</li><li>Gérez, renouvelez ou désactivez depuis votre tableau de bord.</li></ol></div>
+        <div className="card p-6"><h2 className="font-semibold">Pour les propriétaires</h2><ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700"><li>Créez votre compte.</li><li>Complétez votre annonce avec des photos.</li><li>Publiez gratuitement ({PRICES.freeListings} annonces au total et à vie), puis ${PRICES.publication} par annonce.</li><li>Gérez, renouvelez ou désactivez depuis votre tableau de bord.</li></ol></div>
       </div>
       <div className="mt-8 space-y-2 rounded-xl bg-amber-50 p-4 text-sm text-amber-800">
         <p><b>Conseil sécurité :</b> ne payez jamais de loyer ni de caution avant d'avoir visité le logement. Signalez toute annonce suspecte avec le bouton Signaler.</p>

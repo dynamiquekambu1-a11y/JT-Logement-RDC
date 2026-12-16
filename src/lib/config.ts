@@ -3,7 +3,8 @@ export const SUPPORT_EMAIL = 'contact@jt-logement-rdc.cd'
 export const SITE_URL = ((import.meta.env.VITE_SITE_URL as string | undefined) || 'https://jt-logement-rdc.vercel.app').replace(/\/$/, '')
 
 // Tarifs de la plateforme (en USD, comme les loyers à Kinshasa)
-export const PRICES = { publication: 5, unlock: 1, listingDays: 30, freePostsPerMonth: 2, currency: 'USD' } as const
+// 2 publications gratuites PAR COMPTE, pour toute la durée de vie du compte (jamais réinitialisées).
+export const PRICES = { publication: 5, unlock: 1, listingDays: 30, freeListings: 2, currency: 'USD' } as const
 
 export const PROPERTY_TYPES = ['Chambre simple', 'Chambre partagée', 'Appartement', 'Maison', 'Studio', 'Résidence'] as const
 

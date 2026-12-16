@@ -6,7 +6,7 @@ JT-Logement-RDC encaisse ses frais par **Mobile Money** (Airtel Money, Orange Mo
 | Objet | Montant | Durée |
 |---|---|---|
 | Publication d'une annonce | **$5** | 30 jours en ligne après validation |
-| Publications gratuites | **0 $** | 2 par mois calendaire (fuseau Kinshasa) |
+| Publications gratuites | **0 $** | 2 par compte **au total, à vie** (jamais réinitialisées) |
 | Déblocage des coordonnées d'une annonce | **$1** | à vie, par annonce |
 
 Les montants sont fixés dans la base de données (fonction `start_manual_payment`) : le navigateur ne peut pas les modifier.

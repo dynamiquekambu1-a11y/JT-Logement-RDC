@@ -23,7 +23,7 @@ export default function Checkout() {
   const [err, setErr] = useState<string | null>(null)
   const [free, setFree] = useState<number | null>(null)
   const nav = useNavigate()
-  useEffect(() => { if (kind === 'publication') supabase.rpc('landlord_quota').then(({ data }) => { const q: any = Array.isArray(data) ? data[0] : data; setFree(q ? Math.max(0, Number(q.limit ?? PRICES.freePostsPerMonth) - Number(q.used ?? 0)) : 0) }); else setFree(0) }, [kind])
+  useEffect(() => { if (kind === 'publication') supabase.rpc('landlord_quota').then(({ data }) => { const q: any = Array.isArray(data) ? data[0] : data; setFree(q ? Math.max(0, Number(q.limit ?? PRICES.freeListings) - Number(q.used ?? 0)) : 0) }); else setFree(0) }, [kind])
   useEffect(() => { getProperty(id).then(setP).catch(() => setP(null)) }, [id])
   if (p === undefined) return <PageSpinner />
   if (!p) return <div className="py-20 text-center text-ink-soft">Annonce introuvable.</div>
@@ -34,7 +34,7 @@ export default function Checkout() {
     setBusy(true); setErr(null)
     const { error } = await supabase.rpc('submit_free_listing', { pid: id })
     if (error) {
-      if (String(error.message).includes('FREE_LIMIT_REACHED')) { setFree(0); setErr(`Vous avez utilisé vos ${PRICES.freePostsPerMonth} publications gratuites ce mois-ci. Vous pouvez payer $${PRICES.publication} à la place.`) }
+      if (String(error.message).includes('FREE_LIMIT_REACHED')) { setFree(0); setErr(`Vous avez utilisé vos ${PRICES.freeListings} publications gratuites (offre unique par compte). Vous pouvez payer $${PRICES.publication} à la place.`) }
       else setErr(error.message)
       setBusy(false); return
     }
@@ -63,7 +63,7 @@ export default function Checkout() {
           <label className="mt-5 flex items-start gap-2 text-sm text-ink-soft"><input type="checkbox" className="mt-0.5" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             <span>J'accepte les <Link to="/legal/conditions" target="_blank" className="text-brand">Conditions générales</Link> et les <Link to="/legal/remboursements" target="_blank" className="text-brand">conditions de remboursement</Link>{kind === 'publication' && ', et j\'accepte que mes coordonnées soient montrées aux locataires qui paient pour les débloquer'}.</span></label>
           <div className="mt-4"><ErrorBox message={err} /></div>
-          {useFree && <p className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"><Gift size={16} />{free} publication{free === 1 ? '' : 's'} gratuite{free === 1 ? '' : 's'} restante{free === 1 ? '' : 's'} ce mois-ci — aucun paiement nécessaire.</p>}
+          {useFree && <p className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800"><Gift size={16} />{free} publication{free === 1 ? '' : 's'} gratuite{free === 1 ? '' : 's'} restante{free === 1 ? '' : 's'} sur {PRICES.freeListings} (une seule fois par compte) — aucun paiement nécessaire.</p>}
           {useFree
             ? <button onClick={publishFree} disabled={!agree || busy} className="btn-primary mt-4 w-full">{busy ? <Spinner /> : <><Gift size={16} />Publier gratuitement</>}</button>
             : <button onClick={pay} disabled={!agree || busy || free === null} className="btn-primary mt-4 w-full">{busy ? <Spinner /> : <><Lock size={16} />Payer {usd(amount)} par Mobile Money</>}</button>}

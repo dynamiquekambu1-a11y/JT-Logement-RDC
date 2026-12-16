@@ -215,7 +215,7 @@ export function AdminSettings() {
   return (
     <div className="space-y-5">
       <div className="card p-5"><h2 className="font-semibold">Tarifs (fixes pour le moment)</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-4">{[['Publication d\'annonce', `$${PRICES.publication}`], ['Durée d\'une annonce', `${PRICES.listingDays} jours`], ['Déblocage des coordonnées', `$${PRICES.unlock}`], ['Publications gratuites', `${PRICES.freePostsPerMonth} / mois`]].map(([k, v]) => <div key={k} className="rounded-lg bg-ink-bg p-3"><p className="text-xs text-ink-soft">{k}</p><p className="text-xl font-bold">{v}</p></div>)}</div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-4">{[['Publication d\'annonce', `$${PRICES.publication}`], ['Durée d\'une annonce', `${PRICES.listingDays} jours`], ['Déblocage des coordonnées', `$${PRICES.unlock}`], ['Publications gratuites', `${PRICES.freeListings} / compte (à vie)`]].map(([k, v]) => <div key={k} className="rounded-lg bg-ink-bg p-3"><p className="text-xs text-ink-soft">{k}</p><p className="text-xl font-bold">{v}</p></div>)}</div>
         <p className="mt-3 text-xs text-ink-soft">Prix en dollars américains (USD), payables par Mobile Money (Airtel Money, Orange Money, M-Pesa) puis confirmés manuellement dans « Paiements ».</p></div>
       <div className="card p-5"><h2 className="font-semibold">Expiration des annonces</h2><p className="mt-1 text-sm text-ink-soft">Expire les annonces au-delà de leurs {PRICES.listingDays} jours et prévient les propriétaires 3 jours avant. Programmez-le chaque jour (voir README) ou lancez-le ici.</p>
         <button className="btn-outline mt-3" onClick={run}>Lancer l'expiration maintenant</button>{msg && <p className="mt-2 text-sm text-ink-soft">{msg}</p>}</div>

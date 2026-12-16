@@ -29,7 +29,7 @@ export default function ListingForm() {
     furnished: false, available_from: '', description: '', exact_address: '', phone: profile?.phone ?? '', whatsapp: profile?.whatsapp ?? '',
   })
   const [quota, setQuota] = useState<{ used: number; free: number; remaining: number } | null>(null)
-  useEffect(() => { supabase.rpc('landlord_quota').then(({ data }) => { const q: any = Array.isArray(data) ? data[0] : data; if (q) { const lim = Number(q.limit ?? PRICES.freePostsPerMonth), used = Number(q.used ?? 0); setQuota({ used, free: lim, remaining: Math.max(0, lim - used) }) } }) }, [])
+  useEffect(() => { supabase.rpc('landlord_quota').then(({ data }) => { const q: any = Array.isArray(data) ? data[0] : data; if (q) { const lim = Number(q.limit ?? PRICES.freeListings), used = Number(q.used ?? 0); setQuota({ used, free: lim, remaining: Math.max(0, lim - used) }) } }) }, [])
   const set = (k: keyof typeof f, v: string | boolean) => setF((s) => ({ ...s, [k]: v }))
 
   useEffect(() => {
@@ -106,7 +106,7 @@ export default function ListingForm() {
       {!editing && quota && (
         <div className={`flex items-center gap-3 rounded-xl p-4 text-sm ${quota.remaining > 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`}>
           <Gift size={20} className="shrink-0" />
-          {quota.remaining > 0 ? <span><b>{quota.remaining} publication{quota.remaining === 1 ? '' : 's'} gratuite{quota.remaining === 1 ? '' : 's'} sur {quota.free} restante{quota.remaining === 1 ? '' : 's'} ce mois-ci.</b> Celle-ci ne coûtera rien.</span> : <span><b>Vous avez utilisé vos {quota.free} publications gratuites ce mois-ci.</b> Cette annonce coûte ${PRICES.publication} (les publications gratuites se renouvellent le 1er du mois).</span>}
+          {quota.remaining > 0 ? <span><b>{quota.remaining} publication{quota.remaining === 1 ? '' : 's'} gratuite{quota.remaining === 1 ? '' : 's'} restante{quota.remaining === 1 ? '' : 's'} sur {quota.free} (offre unique par compte, valable à vie).</b> Celle-ci ne coûtera rien.</span> : <span><b>Vous avez utilisé vos {quota.free} publications gratuites.</b> Cette annonce coûte ${PRICES.publication} (les gratuités sont valables une seule fois par compte et ne se renouvellent jamais).</span>}
         </div>
       )}
       <section className="card space-y-4 p-5">

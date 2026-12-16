@@ -3,7 +3,8 @@
 Marketplace de logement en français pour la ville-province de **Kinshasa** (République démocratique du Congo). Les propriétaires publient leurs annonces ; les locataires consultent gratuitement et paient **$1** une seule fois par annonce pour débloquer l'adresse exacte, le téléphone et le WhatsApp du propriétaire. Les administrateurs valident les annonces et gèrent utilisateurs, paiements et signalements.
 
 **Règles commerciales**
-- **2 publications gratuites par mois calendaire** (fuseau `Africa/Kinshasa`) par propriétaire. Au-delà, la publication coûte **$5 pour 30 jours**.
+- **2 publications gratuites par compte propriétaire, pour toute la durée de vie du compte** (jamais réinitialisées : ni par changement de mois, ni par déconnexion/reconnexion, ni par suppression/expiration d'une annonce). Au-delà, la publication coûte **$5 pour 30 jours**.
+  - Le quota est suivi dans la table `free_listing_uses` (une ligne par publication gratuite consommée), remplie uniquement par la fonction serveur `submit_free_listing` ; les clients n'ont qu'une lecture de leurs propres lignes. Le compteur `landlord_quota()` renvoie `{ limit: 2, used, remaining }` sans date de réinitialisation (`resets_on: null`).
 - Déblocage des coordonnées : **$1** par annonce, à vie.
 - Paiement par **Mobile Money** (Airtel Money, Orange Money, M-Pesa) : l'utilisateur paie au numéro affiché, puis un administrateur confirme la réception dans **Admin → Paiements**.
 - Les annonces sont contrôlées par un administrateur avant mise en ligne (statuts : brouillon → en attente → en ligne → expirée/suspendue).
@@ -76,7 +77,7 @@ N'oubliez pas d'ajouter l'URL de production dans Supabase → Authentication →
 
 ## 5. Parcours paiement Mobile Money
 
-1. Le propriétaire crée son annonce (photos, coordonnées privées). S'il lui reste une publication gratuite ce mois-ci, il clique sur **Publier gratuitement** (`submit_free_listing`).
+1. Le propriétaire crée son annonce (photos, coordonnées privées). S'il lui reste une publication gratuite (2 au maximum par compte, à vie), il clique sur **Publier gratuitement** (`submit_free_listing`). Chaque publication gratuite consommée est enregistrée définitivement ; après la 2e, le bouton gratuit disparaît et le paiement devient obligatoire. Si l'API est appelée directement, la base répond `FREE_LIMIT_REACHED`.
 2. Sinon, le locataire (déblocage) ou le propriétaire (publication) clique sur **Payer**. L'application appelle `start_manual_payment` et crée un paiement `pending`.
 3. La page `/paiement/retour` affiche le montant, un numéro Mobile Money et une **référence** à mentionner dans le motif du transfert. Elle vérifie automatiquement le statut toutes les 4 secondes.
 4. L'administrateur vérifie la réception sur son compte puis clique sur **Confirmer** dans **Admin → Paiements** (`admin_confirm_payment`) :

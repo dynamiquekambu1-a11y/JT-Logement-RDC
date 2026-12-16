@@ -32,7 +32,7 @@ export function LandlordDashboard() {
         <StatCard label="Expirées" value={s?.expired ?? '–'} icon={<TimerOff size={17} />} tone="pink" />
         <StatCard label="J'aime" value={s?.likes ?? '–'} icon={<Heart size={17} />} tone="pink" />
         <StatCard label="Vues" value={s?.views ?? '–'} icon={<Eye size={17} />} />
-        <StatCard label="Publications gratuites restantes" value={quota.data ? Math.max(0, quota.data.limit - quota.data.used) + ' / ' + quota.data.limit : '–'} icon={<ListChecks size={17} />} tone="green" hint={`Réinitialisé chaque mois, puis $${PRICES.publication}`} />
+        <StatCard label="Publications gratuites restantes" value={quota.data ? Math.max(0, quota.data.limit - quota.data.used) + ' / ' + quota.data.limit : '–'} icon={<ListChecks size={17} />} tone="green" hint={`${PRICES.freeListings} au total par compte (à vie, jamais réinitialisées), puis $${PRICES.publication}`} />
         <StatCard label="Coordonnées débloquées" value={s?.unlocks ?? '–'} icon={<KeyRound size={17} />} tone="green" hint={`Locataires ayant payé $${PRICES.unlock}`} />
         <Link to="/proprietaire/annonces/nouvelle" className="card flex flex-col items-center justify-center gap-2 border-dashed p-4 text-brand hover:bg-brand-50"><Plus /><span className="text-sm font-semibold">Nouvelle annonce</span></Link>
       </div>
@@ -66,7 +66,7 @@ export function MyListings() {
     <div>
       <div className="mb-4 flex items-center justify-between"><p className="text-sm text-ink-soft">Gérez, renouvelez ou désactivez vos annonces.</p><Link to="/proprietaire/annonces/nouvelle" className="btn-primary !py-2"><Plus size={16} />Nouvelle annonce</Link></div>
       <ErrorBox message={err ?? error} />
-      {loading ? <PageSpinner /> : !data?.length ? <Empty icon={<Home size={36} />} title="Aucune annonce pour le moment" hint={`La publication coûte $${PRICES.publication} pour ${PRICES.listingDays} jours (${PRICES.freePostsPerMonth} gratuites par mois).`} action={<Link to="/proprietaire/annonces/nouvelle" className="btn-primary">Créer une annonce</Link>} /> : (
+      {loading ? <PageSpinner /> : !data?.length ? <Empty icon={<Home size={36} />} title="Aucune annonce pour le moment" hint={`La publication coûte $${PRICES.publication} pour ${PRICES.listingDays} jours (${PRICES.freeListings} annonces gratuites au total par compte).`} action={<Link to="/proprietaire/annonces/nouvelle" className="btn-primary">Créer une annonce</Link>} /> : (
         <div className="space-y-3">{data.map((p) => (
           <div key={p.id} className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
             <PropertyImage src={p.property_images?.[0]?.url} alt="" className="h-28 w-full rounded-lg sm:h-20 sm:w-32" />
