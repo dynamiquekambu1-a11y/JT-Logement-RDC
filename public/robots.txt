@@ -1,9 +1,12 @@
-# JT-Logement-RDC — Les pages publiques (accueil, annonces, annonce, legal) sont ouvertes à tous les robots.
+# JT-Logement-RDC — Les pages publiques (accueil, annonces, annonce, légal, /proprietaires) sont ouvertes à tous les robots.
 # Les espaces privés sont exclus de l'exploration. Note : robots.txt n'est qu'une demande ;
 # ces pages sont protégées par connexion/rôle et portent aussi une balise noindex.
+# Attention : Disallow fonctionne par préfixe. « /proprietaire/ » + « /proprietaire$ » bloquent l'espace privé
+# sans bloquer la page publique « /proprietaires ».
 User-agent: *
 Allow: /
-Disallow: /proprietaire
+Disallow: /proprietaire/
+Disallow: /proprietaire$
 Disallow: /locataire
 Disallow: /admin
 Disallow: /paiement

@@ -1,0 +1,29 @@
+CORRECTIF SEO — plan de site (sitemap.xml) + robots.txt
+
+CAUSES TROUVÉES
+1) api/sitemap.js renvoyait HTTP 503 dès que la lecture de Supabase échouait (variables Vercel absentes ou mal nommées,
+   clé refusée, délai dépassé). Google affiche alors « Couldn't fetch ». Maintenant : toujours HTTP 200 + application/xml.
+   Si Supabase échoue, un plan « dégradé » (pages publiques) est servi sans cache et se corrige tout seul ensuite.
+2) public/robots.txt contenait « Disallow: /proprietaire », qui bloque aussi la page publique /proprietaires
+   (listée dans le plan de site). Corrigé avec « /proprietaire/ » et « /proprietaire$ ».
+La base Supabase est correcte : un visiteur anonyme voit bien les 7 annonces actives (7 communes).
+
+FICHIERS (à envoyer sur GitHub, mêmes dossiers) :
+  api/sitemap.js                       (remplace l'existant)
+  public/robots.txt                    (remplace l'existant)
+  public/google70150802f6baa8d4.html   (fichier de vérification Search Console)
+  scripts/test-sitemap.mjs             (tests : node scripts/test-sitemap.mjs)
+
+VÉRIFICATIONS VERCEL (à faire par vous, je n'y ai pas accès)
+  a) Settings > Environment Variables : VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY doivent exister pour « Production »
+     (clé publique anon uniquement, JAMAIS la clé service_role). Après toute modification : Redeploy.
+  b) Settings > Deployment Protection : « Vercel Authentication » ne doit PAS protéger la production (sinon Google reçoit 401).
+  c) Apres déploiement, ouvrez  https://jt-logement-rdc.vercel.app/sitemap.xml?debug=1  :
+       "mode":"full"   -> tout est bon (les annonces sont incluses)
+       "mode":"static" -> lisez "reason" :
+            missing_supabase_config -> variables absentes (point a)
+            supabase_http_401/403   -> clé incorrecte
+            supabase_http_5xx / supabase_timeout / supabase_unreachable -> Supabase indisponible
+     (aucune valeur secrète n'est affichée)
+  d) Ouvrez  https://jt-logement-rdc.vercel.app/sitemap.xml  : vous devez voir du XML (pas votre site, pas une erreur).
+  e) Search Console > Sitemaps : supprimez l'ancienne entrée si besoin, ajoutez  sitemap.xml  et attendez quelques heures.
